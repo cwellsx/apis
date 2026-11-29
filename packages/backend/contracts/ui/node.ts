@@ -40,5 +40,9 @@ export const isClosed = (node: Node): node is Closed => {
 
 export const isMixed = (node: Node): boolean => "isMixed" in node && node.isMixed;
 
+// a node is drawn on the graph when it is visible, or when it is mixed -- hidden itself, but with a visible
+// descendant, so that the descendant has a box to sit in
+export const isVisibleOrMixed = (node: Node): boolean => node.isVisible || isMixed(node);
+
 //export type Shown = Node["shown"];
 export type Collapsible = Node["collapsible"];

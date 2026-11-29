@@ -3,7 +3,7 @@ export type { AnyView, ImageView, NodeView, TextView } from "./anyView";
 export type { EdgeInfo, EdgeLabels, EdgeNodes, EdgePopups, Label, NodeCallRow, NodeInfo, NodePopups } from "./popup";
 export type { Image } from "./image";
 export type { MethodName } from "./methodName";
-export { isClosed, isLeaf, isMixed, isParent } from "./node";
+export { isClosed, isLeaf, isMixed, isParent, isVisibleOrMixed } from "./node";
 export type { Closed, Collapsible, Leaf, Node, Parent } from "./node";
 export { edgeIdToText, isEdgeId, nodeIdToText, textToEdgeId, textToNodeId } from "./nodeId";
 export type { EdgeId, NodeId } from "./nodeId";

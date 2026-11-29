@@ -1,6 +1,6 @@
 import type { DotnetOptions } from "../contracts-config";
 import type { AnyLeafType, EdgeInfo, EdgeNodes, Label, Node, NodeCallRow, NodeId, NodePopups } from "../contracts-ui";
-import { edgeIdToText, isClosed, isParent, nodeIdToText, NodeType } from "../contracts-ui";
+import { edgeIdToText, isClosed, isParent, isVisibleOrMixed, nodeIdToText, NodeType } from "../contracts-ui";
 import { Id, IdAny } from "../id";
 import { DotnetNodeStates, GetSetNodeStatesT, SqlCommon } from "../sqlCommon";
 import type { Sql, ViewType } from "../sqlDotnet";
@@ -142,21 +142,25 @@ export const createDotnetViewState = (
       edgePopups.set(edgeIdToText(edgeId), { nodes, labels });
     }
 
-    // one popup per visible node -- a closed node's children come from the closedChildren the forest built, an
-    // open cluster's from its own children, and a leaf has none. The calls are the drawn calls which touch the
-    // node; calls to and from open clusters join them once getCalls supplies them
+    // one popup per drawn node -- visible, or hidden but mixed. A closed node's children come from the closedChildren
+    // the forest built, an open cluster's from its own children, and a leaf has none. The calls are the drawn calls
+    // which touch the node; calls to and from open clusters join them once getCalls supplies them
     const compareChildren = (x: Label, y: Label): number =>
       compareOrdinal(x.type, y.type) || compareOrdinal(x.label, y.label);
     const compareCalls = (x: NodeCallRow, y: NodeCallRow): number =>
       compareOrdinal(x.direction, y.direction) || compareOrdinal(x.type, y.type) || compareOrdinal(x.label, y.label);
     const nodePopups: NodePopups = new Map();
     for (const node of forest.allNodes.values()) {
-      if (!node.isVisible) continue;
+      if (!isVisibleOrMixed(node)) continue;
       const key = nodeIdToText(node.nodeId);
+      // a node's children are only its visible ones: a closed node's are filtered when the forest builds
+      // closedChildren, and an open node's here, since an invisible child is not drawn
       const children: Label[] = isClosed(node)
         ? [...(closedChildren.get(key) ?? [])]
         : isParent(node)
-          ? node.children.map((child) => ({ label: child.label, nodeId: child.nodeId, type: child.type }))
+          ? node.children
+              .filter((child) => child.isVisible)
+              .map((child) => ({ label: child.label, nodeId: child.nodeId, type: child.type }))
           : [];
       const callRows: NodeCallRow[] = [];
       for (const call of nodeCalls) {

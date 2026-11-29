@@ -1,4 +1,4 @@
-import { isMixed, nodeIdToText, type Node } from "../contracts-ui";
+import { isVisibleOrMixed, nodeIdToText, type Node } from "../contracts-ui";
 import { edgeIdToNodeIdText, nodeIdTextToEdgeIdText, type ImageData } from "../types";
 import { assert, getOrSet, getOrThrow, options } from "../utils";
 import { DotNode, toDotNode } from "./toDotNode";
@@ -41,7 +41,7 @@ export const toDotFormat = (
     const prefix = " ".repeat(2 * (level + 1));
 
     for (const node of layer) {
-      if (!node.isVisible && !isMixed(node)) continue;
+      if (!isVisibleOrMixed(node)) continue;
 
       const dotNode = toDotNode(node);
       dotNodeMap.set(dotNode.id, dotNode);

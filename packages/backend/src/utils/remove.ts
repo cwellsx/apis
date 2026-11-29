@@ -1,5 +1,12 @@
 import { assert } from "./assert";
 
+export const partition = <T>(items: T[], predicate: (item: T) => boolean): [T[], T[]] => {
+  const pass: T[] = [];
+  const fail: T[] = [];
+  items.forEach((item) => (predicate(item) ? pass : fail).push(item));
+  return [pass, fail];
+};
+
 export function remove<T>(items: T[], item: T) {
   const index = items.indexOf(item);
   items.splice(index, 1);
