@@ -58,6 +58,81 @@ const assertCalls = (tables: Sql.Tables): void => {
   assertCalls({ toId: assemblyId });
 };
 
+type AssemblySizes = {
+  name: string;
+  namespaces: number;
+  types: number;
+  methods: number;
+  // method-level calls with this assembly as the client (fromId), the server (toId), or either endpoint
+  callsFrom: number;
+  callsTo: number;
+  callsAny: number;
+};
+
+const getAssemblySizes = (tables: Sql.Tables): AssemblySizes[] => {
+  const key = (id: bigint): string => id.toString();
+  // an assembly id is a number: normalise it to the bigint token a call endpoint uses
+  const assemblyKeyOf = (id: Id.AssemblyId): string => IdBig.toBigAssemblyId(id).toString();
+
+  const sizes = new Map<string, AssemblySizes>();
+  tables.assemblies
+    .selectAll()
+    .forEach((assembly) =>
+      sizes.set(assemblyKeyOf(assembly.id), {
+        name: assembly.name,
+        namespaces: 0,
+        types: 0,
+        methods: 0,
+        callsFrom: 0,
+        callsTo: 0,
+        callsAny: 0,
+      })
+    );
+
+  const typeAssemblies = new Map<string, string>();
+  tables.typeNames.selectAll().forEach((typeName) => {
+    const typeAssemblyKey = assemblyKeyOf(typeName.assemblyId);
+    typeAssemblies.set(key(typeName.id), typeAssemblyKey);
+    const size = sizes.get(typeAssemblyKey);
+    if (size) ++size.types;
+  });
+
+  tables.namespaces.selectAll().forEach((namespace) => {
+    const size = sizes.get(assemblyKeyOf(namespace.assemblyId));
+    if (size) ++size.namespaces;
+  });
+
+  const methodAssemblies = new Map<string, string>();
+  tables.methodNames.selectAll().forEach((methodName) => {
+    const assemblyKey = typeAssemblies.get(key(methodName.typeId));
+    if (assemblyKey === undefined) return;
+    methodAssemblies.set(key(methodName.id), assemblyKey);
+    const size = sizes.get(assemblyKey);
+    if (size) ++size.methods;
+  });
+
+  // a method reference is an endpoint too: resolve it to its definition, so it counts in that assembly
+  tables.methodSpecs.selectAll().forEach((methodSpec) => {
+    const assemblyKey = methodAssemblies.get(key(methodSpec.resolvedId));
+    if (assemblyKey !== undefined) methodAssemblies.set(key(methodSpec.id), assemblyKey);
+  });
+
+  // the calls table holds every roll-up level: the calls proper are the rows with both endpoints at method level
+  const isMethodEndpoint = (id: Id.CallToId): boolean => IdTest.isCallToId(id) === "M";
+  tables.calls.selectAll().forEach((call) => {
+    if (!isMethodEndpoint(call.fromId) || !isMethodEndpoint(call.toId)) return;
+    const from = methodAssemblies.get(key(call.fromId));
+    const to = methodAssemblies.get(key(call.toId));
+    const fromSize = from === undefined ? undefined : sizes.get(from);
+    const toSize = to === undefined ? undefined : sizes.get(to);
+    if (fromSize) ++fromSize.callsFrom;
+    if (toSize) ++toSize.callsTo;
+    for (const size of new Set([fromSize, toSize])) if (size) ++size.callsAny;
+  });
+
+  return [...sizes.values()].sort((x, y) => x.name.localeCompare(y.name));
+};
+
 describe("backend2", () => {
   it("createTables(true)", async () => {
     const tables = await createDotnetTables(true);
@@ -120,6 +195,34 @@ describe("backend2", () => {
     );
 
     printTypeRefs(tables);
+
+    tables.close();
+  });
+
+  it("assembly sizes", async () => {
+    const tables = await createDotnetTables(false);
+    const sizes = getAssemblySizes(tables);
+
+    sizes.forEach((size) =>
+      log(
+        `${size.name}: namespaces ${size.namespaces}, types ${size.types}, methods ${size.methods}, ` +
+          `calls from ${size.callsFrom} to ${size.callsTo} any ${size.callsAny}`
+      )
+    );
+    log(`assemblies: ${sizes.length}`);
+
+    printLines("assemblyCounts.md", [
+      "| assembly | namespaces | types | methods | calls from | calls to | calls any |",
+      "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+      ...sizes.map(
+        (size) =>
+          `| ${size.name} | ${size.namespaces} | ${size.types} | ${size.methods} | ${size.callsFrom} | ${size.callsTo} | ${size.callsAny} |`
+      ),
+    ]);
+
+    const core = sizes.find((size) => size.name == "Core");
+    assert(!!core);
+    assert(core.methods > 0 && core.types > 0 && core.callsAny > 0);
 
     tables.close();
   });

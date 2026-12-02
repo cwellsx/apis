@@ -162,3 +162,6 @@ Prose in these files is written in ASCII: an em dash is two hyphens (`--`), an e
 an ellipsis three dots (`...`), and a flow arrow `->` (or `<->` for a two-way connection) -- never the
 `—`, `–`, `…`, `→` characters, and never curly quotes (`'`, `"`). So the text stays easy to type and the
 diffs stay clean.
+
+Markdown prose, in every `*.md` file, is written one sentence per line rather than reflowed to a width: each sentence of a paragraph, and of a list item, begins on a new line, so a diff shows the sentence that changed rather than a re-wrapped paragraph.
+The rendered page is unchanged, because a single newline inside a paragraph is a space; `docs/**/*.md` is also excluded from Prettier, so nothing re-wraps it.
