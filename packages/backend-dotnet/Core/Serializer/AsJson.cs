@@ -24,6 +24,7 @@ namespace Core.Serializer
                     new TypeIdConverter(),
                     new LocalTypeIdConverter(),
                     new GenericParameterIdConverter(),
+                    new SpecificationIdConverter(),
 
                     new MethodIdConverter(),
                     new LocalMethodIdConverter(),

@@ -85,7 +85,7 @@ namespace Core.CecilToOutput
 
         private static bool Equals(MethodSpecData lhs, MethodSpecData rhs)
         {
-            if (!s_FullTypeIdComparer.Equals(lhs.DeclaringType, rhs.DeclaringType))
+            if (!s_TypeIdComparer.Equals(lhs.DeclaringType?.LeafId, rhs.DeclaringType?.LeafId))
             {
                 return false;
             }

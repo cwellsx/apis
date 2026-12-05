@@ -26,6 +26,8 @@
 
     public interface ITypeId;
     public interface IBaseTypeId : ITypeId; // superclass for LocalType, RemoteType, and GenericParameter -- but not SpecificationType nor FunctionType
+    public interface ISpecificationTypeId : ITypeId; // superclass for SpecificationType
+
     public interface IGenericParameterId : IBaseTypeId
     {
         string ParameterName { get; }
@@ -38,6 +40,7 @@
     public record TypeId(string FullName, ITypeId LeafId) : Id<ITypeId>(FullName, LeafId);
     public record LocalTypeId(string FullName, ILocalTypeId LeafId) : Id<ILocalTypeId>(FullName, LeafId);
     public record GenericParameterId(string FullName, IGenericParameterId LeafId) : Id<IGenericParameterId>(FullName, LeafId);
+    public record SpecificationId(string FullName, ISpecificationTypeId LeafId) : Id<ISpecificationTypeId>(FullName, LeafId);
 
     /*
      * Methods

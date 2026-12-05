@@ -54,7 +54,7 @@ namespace Core.Output
 
     // constructed signature specifications
     public record TypeSpecData(TypeId Resolved, TypeId[]? GenericTypeArguments, string? Suffix);
-    public record MethodSpecData(TypeId? DeclaringType, BaseMethodId Resolved, TypeId[]? GenericMethodArguments);
+    public record MethodSpecData(SpecificationId? DeclaringType, BaseMethodId Resolved, TypeId[]? GenericMethodArguments);
 
     // a dictionary whose key is the assembly name and implicit in the "local ID" of TypeIds of types within each assembly
     public class AssemblyMap<T> : Dictionary<string, T>

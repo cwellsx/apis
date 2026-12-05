@@ -71,7 +71,13 @@ namespace Core.CecilToOutput
                 return new MethodId(cecilFullName, methodId);
             }
 
-            TypeId? declaringType = (genericTypeArguments == null) ? null : new TypeId(typeReference.FullName, _toTypeId.Convert(typeReference).LeafId);
+            GenericInstanceType? genericInstanceType = typeReference as GenericInstanceType;
+            if ((genericInstanceType == null) && (genericTypeArguments != null))
+            {
+                throw new Exception();
+            }
+
+            SpecificationId? declaringType = (genericInstanceType == null) ? null : new SpecificationId(typeReference.FullName, _toTypeId.ConvertSpecification(genericInstanceType));
 
             var baseMethodId = new BaseMethodId(Flatten.IgnoreSyntheticFullName, methodId);
             var methodSpecData = new MethodSpecData(declaringType, baseMethodId, genericMethodArguments);

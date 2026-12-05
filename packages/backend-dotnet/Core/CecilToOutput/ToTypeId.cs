@@ -29,6 +29,16 @@ namespace Core.CecilToOutput
             .Select(tr => new TypeId(tr.FullName, Convert(tr).LeafId))
             .ToArrayOrNull();
 
+        internal ISpecificationTypeId ConvertSpecification(GenericInstanceType tr)
+        {
+            var leafId = Convert(tr).LeafId;
+            if (leafId is not SpecificationType specificationType)
+            {
+                throw new Exception($"Expected a constructed type: {tr.FullName}");
+            }
+            return specificationType;
+        }
+
         private ITypeId GetShortName(TypeReference tr)
         {
             // remove Pinned or Sentinel which aren't really part of the type and aren't include in the FullName

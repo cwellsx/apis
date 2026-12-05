@@ -1,12 +1,17 @@
 import { Access } from "./access";
-import { BaseMethodId, GenericParam, LocalTypeId, MethodId, TypeId } from "./id";
+import { BaseMethodId, GenericParam, LocalTypeId, MethodId, Specification, TypeId } from "./id";
 import { EventMember, FieldMember, MethodMember, PropertyMember } from "./members";
 
 export type AssemblyMap<T> = { [assemblyName: string]: T };
 export type TokenMap<T> = { [metadataToken: number]: T };
 
 export type TypeSpecData = { resolved: TypeId; genericTypeArguments?: TypeId[]; suffix?: string };
-export type MethodSpecData = { declaringType?: TypeId; resolved: BaseMethodId; genericMethodArguments?: TypeId[] };
+
+export type MethodSpecData = {
+  declaringType?: Specification;
+  resolved: BaseMethodId;
+  genericMethodArguments?: TypeId[];
+};
 
 export type TypeInfo = {
   id: LocalTypeId;
