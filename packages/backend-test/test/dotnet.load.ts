@@ -1,8 +1,13 @@
+import { DataSource } from "backend-app";
 import { assert, log } from "backend-api";
 import { Id, IdBig, IdTest } from "sut/id";
+import { isAll } from "sut/contracts-dotnet";
+import { getDbFilename } from "sut/open/getDbFilename";
 import { Sql } from "sut/sqlDotnet";
+import { openSql as openSqlV2 } from "sut/sqlDotnet2/openSql";
+import { deleteFileSync, readJsonT, whenFile } from "sut/utils";
 import { createDotnetTables } from "./utils/createDotnetTables";
-import { fileDbJsonl, fileLoaded } from "./utils/paths";
+import { fileCoreJson, fileDbJsonl, fileLoaded } from "./utils/paths";
 import {
   listCallSizes,
   printCallFromAssemblies,
@@ -14,6 +19,9 @@ import { printTestLines } from "./utils/printTestLines";
 import { rowsToJsonL } from "./utils/toJsonL";
 
 const printLines = (filename: string, printed: string[]) => printTestLines(fileLoaded, filename, printed);
+
+// the acceptance comparison is the list of names alone: the ids they are keyed by differ between the two schemas
+const fullNameLines = (fullNames: { fullName: string }[]): string[] => fullNames.map((value) => value.fullName).sort();
 
 const printTypeRefs = (tables: Sql.Tables): void => {
   type NamedOwner = { ownerId: Id.AnyOwnerId; fullName: string };
@@ -242,8 +250,45 @@ describe("backend2", () => {
       assert(!!fullName);
       return { fullName: fullName.fullName };
     });
+
     rowsToJsonL(fileDbJsonl("nestedTypes"), names, true);
 
     tables.close();
+  });
+
+  it("full names match sqlDotnet2", async () => {
+    // the legacy implementation, in the database the other tests use
+    const tablesV1 = await createDotnetTables(false);
+    const legacy = fullNameLines(tablesV1.fullNames.selectAll());
+    printLines("fullnames.legacy.txt", legacy);
+    tablesV1.close();
+
+    // the same JSON through sqlDotnet2, in a database of its own so that the two can be compared
+    const dataSource: DataSource = { path: fileCoreJson, type: "coreJson" };
+    const fileV2Db = getDbFilename(dataSource).replace(".db", "-sqlDotnet2.db");
+    deleteFileSync(fileV2Db);
+    const all = await readJsonT(fileCoreJson, isAll);
+    const tablesV2 = openSqlV2(fileV2Db, await whenFile(fileCoreJson), all);
+    const next = fullNameLines(tablesV2.fullNames.selectAll());
+    printLines("fullnames.sqlDotnet2.txt", next);
+    tablesV2.close();
+
+    const inLegacy = new Set(legacy);
+    const inNext = new Set(next);
+    const onlyLegacy = legacy.filter((line) => !inNext.has(line));
+    const onlyNext = next.filter((line) => !inLegacy.has(line));
+
+    log(
+      `fullnames: ${legacy.length} legacy, ${next.length} sqlDotnet2, ` +
+        `${onlyLegacy.length} only in legacy, ${onlyNext.length} only in sqlDotnet2`
+    );
+
+    // the same names in the same order: the two files are there to be diffed when this fails
+    const same = legacy.length === next.length && legacy.every((line, index) => line === next[index]);
+    assert(
+      same,
+      `fullnames differ: ${onlyLegacy.slice(0, 3).join(" | ")} absent from sqlDotnet2, ` +
+        `${onlyNext.slice(0, 3).join(" | ")} absent from legacy`
+    );
   });
 });

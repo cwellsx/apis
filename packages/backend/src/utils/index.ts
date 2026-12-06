@@ -3,6 +3,7 @@ export { compareOrdinal } from "./compareOrdinal";
 export * from "./error";
 export { findLongestPrefix } from "./findLongestPrefix";
 export * from "./fs";
+export { getGroupNames } from "./getGroupNames";
 export { isDefined } from "./isDefined";
 export { jsonParse } from "./jsonParse";
 export * from "./log";

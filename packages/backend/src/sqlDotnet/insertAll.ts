@@ -1,7 +1,7 @@
 import * as Dotnet from "../contracts-dotnet";
 import { Id, IdBig, IdMake, IdTest } from "../id";
-import { getGroupNames, SqlCommon } from "../sqlCommon";
-import { assert, findLongestPrefix, getOrSet, getOrThrow } from "../utils";
+import { SqlCommon } from "../sqlCommon";
+import { assert, findLongestPrefix, getGroupNames, getOrSet, getOrThrow } from "../utils";
 import { assertCallsHaveFullNames } from "./assertCallsHaveFullNames";
 import { insertAncestors } from "./insertAncestors";
 import { insertCalls } from "./insertCalls";
