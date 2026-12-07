@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { CustomDependency, CustomElement, CustomError } from "../contracts-custom";
-import { assert, remove } from "../utils";
+import { assert } from "../utils";
 
 export const isAnyOtherCustomField = (key: string): boolean =>
   ![
@@ -15,6 +15,14 @@ const isNumber = (value: unknown): boolean => typeof value === "number";
 const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 const isString = (value: unknown): value is string => typeof value === "string";
 const isObject = (value: unknown): value is object => typeof value === "object";
+
+// The item has to be in the array: each caller removes a member of an array it is iterating a copy of, so an item
+// which is not found would mean the iteration has changed, and splicing -1 would remove the last item instead.
+const remove = <T>(items: T[], item: T): void => {
+  const index = items.indexOf(item);
+  assert(index !== -1, "Expect the item to remove is in the array");
+  items.splice(index, 1);
+};
 
 const jsonStringify = (element: unknown) => JSON.stringify(element, null, " ");
 
