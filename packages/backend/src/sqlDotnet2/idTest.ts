@@ -1,10 +1,20 @@
+import { BoxedId } from "./idCast";
 import type * as Id from "./idTypes";
 
-// The metadata table of a token is its high byte (ECMA-335): a token is `table << 24 | row`. The brands on the ids
-// exist only for the compiler, so at run time this is how an id says what kind of thing it names.
-// The synthetic ids -- AssemblyId, NamespaceId, GroupId, ViewId -- are plain numbers in this schema, not tokens,
-// so none of the tests here can describe one.
-const TableId = { TypeDef: 0x02, GenericParam: 0x2a } as const;
+// The metadata table of a .NET metadata token is its high byte (ECMA-335): a token is `table << 24 | row`.
+// The synthetic ids -- AssemblyId, NamespaceId, GroupId, ViewId -- are similar, using BoxedId instead of TableId.
+const enum TableId {
+  // TypeRef = 0x01,
+  TypeDef = 0x02,
+  Field = 0x04,
+  MethodDef = 0x06,
+  // MethodRef = 0x0a,
+  Event = 0x14,
+  Property = 0x17,
+  TypeSpec = 0x1b,
+  GenericParam = 0x2a,
+  MethodSpec = 0x2b,
+}
 
 const isTableId = (token: number, tableId: number): boolean => (token & 0xff000000) === tableId << 24;
 
@@ -14,3 +24,11 @@ export const isGenericParamId = (id: Id.TypeId): id is Id.GenericParamId => isTa
 // The resolved id of a TypeSpec is a TypeDef or a GenericParam -- never another TypeSpec and never a method. It is
 // a fact about the data rather than a fact the compiler holds, which is why it is asserted where it is relied on.
 export const isBaseTypeId = (id: Id.TypeId): id is Id.BaseTypeId => isTypeDefId(id) || isGenericParamId(id);
+
+export const isAssemblyId = (id: Id.AnyId): id is Id.AssemblyId => isTableId(id, BoxedId.Assembly);
+export const isGroupId = (id: Id.AnyId): id is Id.GroupId => isTableId(id, BoxedId.Group);
+
+// every id which lives inside an assembly: a namespace, or a type or method in any of their forms. The tables are the
+// whole of Id.AnyItemId -- a member id is not one, since members are not nodes.
+export const isItemDefId = (id: Id.AnyId): id is Id.AnyItemDefId =>
+  isTableId(id, BoxedId.Namespace) || isTableId(id, TableId.TypeDef) || isTableId(id, TableId.MethodDef);

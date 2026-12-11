@@ -22,6 +22,8 @@ export type MethodId = MethodDefId | MethodSpecId;
 export type AnyDefId = TypeDefId | MethodDefId; // ownerId of a GenericParam
 export type AnyOwnerId = TypeSpecId | MethodSpecId | MethodDefId; // ownerId of a SignatureType
 
-export type AnyId = GroupId | AssemblyId | NamespaceId | TypeId | MethodId;
+export type AnyItemDefId = NamespaceId | AnyDefId; // item within an assembly
+export type AnyItemId = NamespaceId | TypeId | MethodId; // item within an assembly
+export type AnyId = GroupId | AssemblyId | AnyItemId; // assembly contains items, group contains subgroups and assemblies
 
 export type NullId = 0 & { __brand: "NullId" }; // used as a sentinel

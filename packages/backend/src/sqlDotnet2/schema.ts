@@ -3,9 +3,10 @@ import type { DotnetOptions } from "../contracts-config";
 import { defaultDotnetOptions } from "../contracts-config";
 import * as SqlCommon2 from "../sqlCommon2";
 import { log } from "../utils";
+import type * as IdAny from "./idAny";
+import { makeGroupId, zero } from "./idCast";
 import type * as Id from "./idTypes";
 import { textToViewId, viewIdToText } from "./idView";
-import { zero } from "./idZero";
 import { MembersJson } from "./schemaMemberJson";
 import { ViewType } from "./viewType";
 
@@ -28,25 +29,19 @@ const newConfig = (table: SqlTable<ConfigKvps>): Config => {
   };
 };
 
-// Ancestor
+export type Group = { id: Id.GroupId; name: string; isMicrosoft: SqlCommon2.Boolean };
+const zeroGroup: Group = { id: zero.groupId, name: "foo", isMicrosoft: SqlCommon2.fromBoolean(false) };
+export const netFrameworkGroup: Group = {
+  id: makeGroupId(0),
+  name: ".NET Framework",
+  isMicrosoft: SqlCommon2.fromBoolean(true),
+};
 
-// The ancestors table is not part of this schema: the view is built from the model in memory, which knows the
-// nodes below a node, and the states that used to be found through it are cleared by the caller instead.
+// A node in the state tables:
 
-// // Parent
+export type NodeStateRow = IdAny.AnyId & { viewId: Id.ViewId; isTrue: SqlCommon2.Boolean };
 
-// // The kinds are bits, so that a query can ask for one kind or for several with a single parameter: the popup asks
-// // for the direct children of a node, and for the namespaces clustered into it as well when the option is on.
-// export const ParentKind = { Direct: 1n, ClusteredNamespace: 2n, ClusteredType: 4n } as const;
-// export type ParentKind = (typeof ParentKind)[keyof typeof ParentKind];
-
-// // a node and one of the things inside it, one level down: a namespace's types, a type's methods, an assembly's
-// // namespaces, and -- when the namespaces are clustered -- a namespace's declaring namespace
-// export type Parent = { parentId: Id.AnyBigId; childId: Id.AnyBigId; kind: ParentKind };
-
-// Caution -- don't use AnyId which is a mixture of bigint and number types
-
-// a field which can be null is a nullable column of its table: see the nullable options in newTables
+// .NET types
 
 export type Assembly = { id: Id.AssemblyId; name: string; isMicrosoft: SqlCommon2.Boolean };
 export type Namespace = {
@@ -133,6 +128,10 @@ export type View = { id: Id.ViewId; viewType: ViewType; viewName: string };
 const tableNames = [
   ...SqlCommon2.commonTableNames,
 
+  // the states of a view: they belong to no one table of the model, so they are named here as the config is
+  "isHidden",
+  "isExpanded",
+
   "groups",
   "assemblies",
   "namespaces",
@@ -173,41 +172,22 @@ type DotnetTableRowMap = {
   decompiled: Decompiled;
   calls: Call;
   fullNames: FullName;
+
+  isHidden: NodeStateRow;
+  isExpanded: NodeStateRow;
+
   views: View;
 };
 
-export type Group = { id: Id.GroupId; name: string; isMicrosoft: SqlCommon2.Boolean };
-const zeroGroup: Group = { id: zero.groupId, name: "foo", isMicrosoft: SqlCommon2.fromBoolean(false) };
-export const netFrameworkGroup: Group = {
-  id: zero.groupId,
-  name: ".NET Framework",
-  isMicrosoft: SqlCommon2.fromBoolean(true),
-};
-
-// The identity of a node in the state tables: a node is identified by its assembly and by its id within it, so
-// that the state of a node in one assembly cannot be read as the state of a node of another.
-export type NodeStateId = { assemblyId: Id.AssemblyId; id: Id.AnyId };
-export type NodeStateRow = SqlCommon2.BooleanStateT<NodeStateId, Id.ViewId>;
-
-// the rows of the tables the common constructors create, which the old schema module passed around as one more
-// generic: they are written out here, since this source has exactly one of them
-type CommonTableRowMap = {
-  configKvps: SqlCommon2.ConfigKvpT<ConfigKeys>;
-  groups: Group;
-  nodeHiddenStates: NodeStateRow;
-  nodeExpandedStates: NodeStateRow;
-};
+// the rows of the tables the common constructors create, and of the groups, which this schema creates for itself:
+// they are written out here, since this source has exactly one of them
+type CommonTableRowMap = { configKvps: SqlCommon2.ConfigKvpT<ConfigKeys>; groups: Group };
 
 type TableRowMap = CommonTableRowMap & DotnetTableRowMap;
 
 type TableRow<K extends TableName> = TableRowMap[K];
 
-type CommonExtraApis = {
-  config: Config;
-  getOptions: () => DotnetOptions;
-  setOptions: (value: DotnetOptions) => void;
-  viewNodeStates: SqlCommon2.ViewNodeStatesT<NodeStateId, Id.ViewId>;
-};
+type CommonExtraApis = { config: Config; getOptions: () => DotnetOptions; setOptions: (value: DotnetOptions) => void };
 
 export type Tables = { [K in TableName]: SqlTable<TableRow<K>> } & CommonExtraApis & { close: () => void };
 
@@ -219,11 +199,12 @@ const zeroViewType: ViewType = "calls";
 
 const zeroConfig: SqlCommon2.ConfigKvpT<ConfigKeys> = { key: "when", value: "foo" };
 
-// a sample row for the state tables: the key is the assembly and the node, the value is the state of that node in
-// one view
+// a sample row for the state tables: the key is the view, the assembly and the node, and the value is one state of
+// that node in that view
 const zeroNodeState: NodeStateRow = {
+  // there are several distinct legal assemblyId-plus-id combinations ... this is one of them
   assemblyId: zero.assemblyId,
-  id: zero.anyId,
+  id: zero.namespaceId,
   viewId: zero.viewId,
   isTrue: SqlCommon2.fromBoolean(false),
 };
@@ -302,6 +283,10 @@ const row: DotnetTableRowMap = {
   },
 
   fullNames: { assemblyId: zero.assemblyId, id: zero.anyId, fullName: "foo" },
+
+  isHidden: zeroNodeState,
+  isExpanded: zeroNodeState,
+
   views: { id: zero.viewId, viewType: zeroViewType, viewName: "foo" },
 };
 
@@ -321,14 +306,9 @@ const newTables = (db: SqlDatabase): Tables => {
   const common = SqlCommon2.configTablesT(db, zeroConfig, newConfig, defaultDotnetOptions);
   const groups = db.newSqlTable("groups", "id", zeroGroup);
 
-  // the key columns are the assembly and the node, so a state row is keyed by (viewId, assemblyId, id)
-  const nodeStates = SqlCommon2.nodeStateTablesT<NodeStateId, Id.ViewId>(
-    db,
-    zeroNodeState,
-    ["assemblyId", "id"],
-    // the text a state is held under while it is one, in the Maps a view reads
-    (id) => `${id.assemblyId}|${id.id}`
-  );
+  // a state row is keyed by the view, the assembly and the node, so that a node can hold a different state in each view
+  const isHidden = db.newSqlTable("isHidden", ["viewId", "assemblyId", "id"], row.isHidden);
+  const isExpanded = db.newSqlTable("isExpanded", ["viewId", "assemblyId", "id"], row.isExpanded);
 
   const assemblies = db.newSqlTable("assemblies", "id", row.assemblies);
   const namespaces = db.newSqlTable("namespaces", ["assemblyId", "id"], row.namespaces, {
@@ -365,7 +345,8 @@ const newTables = (db: SqlDatabase): Tables => {
   return {
     ...common,
     groups,
-    ...nodeStates,
+    isHidden,
+    isExpanded,
     assemblies,
     namespaces,
     typeNames,

@@ -90,7 +90,7 @@ export const getAllTypeInfos = (all: Dotnet.All, assemblyIds: MapAssemblyIds) =>
           .sort()
           .map((name, index): [string, Schema.Namespace] => [
             name,
-            { name, assemblyId, id: IdCast.castNamespaceId(index + 1), declaringNamespaceId: null },
+            { name, assemblyId, id: IdCast.makeNamespaceId(index + 1), declaringNamespaceId: null },
           ])
       );
 

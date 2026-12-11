@@ -1,11 +1,13 @@
 import { DataSource } from "backend-app";
 import { assert, log } from "backend-api";
+import { defaultDotnetOptions } from "backend-config";
 import { Id, IdBig, IdTest } from "sut/id";
 import { isAll } from "sut/contracts-dotnet";
 import { getDbFilename } from "sut/open/getDbFilename";
 import { Sql } from "sut/sqlDotnet";
 import { openSql as openSqlV2 } from "sut/sqlDotnet2/openSql";
 import { deleteFileSync, readJsonT, whenFile } from "sut/utils";
+import { createDotnetViewState } from "sut/viewDotnet2/createDotnetViewState";
 import { createDotnetTables } from "./utils/createDotnetTables";
 import { fileCoreJson, fileDbJsonl, fileLoaded } from "./utils/paths";
 import {
@@ -290,5 +292,23 @@ describe("backend2", () => {
       `fullnames differ: ${onlyLegacy.slice(0, 3).join(" | ")} absent from sqlDotnet2, ` +
         `${onlyNext.slice(0, 3).join(" | ")} absent from legacy`
     );
+  });
+
+  it("view state", async () => {
+    // the database the test above leaves behind, reused rather than rebuilt: opening it with the same `when` skips
+    // the insert, and a run of this test alone builds it once
+    const dataSource: DataSource = { path: fileCoreJson, type: "coreJson" };
+    const fileV2Db = getDbFilename(dataSource).replace(".db", "-sqlDotnet2.db");
+    const all = await readJsonT(fileCoreJson, isAll);
+    const tables = openSqlV2(fileV2Db, await whenFile(fileCoreJson), all);
+
+    try {
+      const view = tables.views.selectOne({ viewType: "calls" });
+      assert(!!view);
+      // nothing to assert yet: the first step is that the model, the tree and the states build without throwing
+      createDotnetViewState(tables, view.viewType, view.id, defaultDotnetOptions);
+    } finally {
+      tables.close();
+    }
   });
 });

@@ -9,9 +9,11 @@ export const enum BoxedId {
   View = 0x43,
 }
 
-export const castAssemblyId = (id: number): Id.AssemblyId => id as Id.AssemblyId;
-export const castNamespaceId = (id: number): Id.NamespaceId => id as Id.NamespaceId;
-export const castGroupId = (id: number): Id.GroupId => id as Id.GroupId;
+// these aren't cast -- they're created using make because they're boxed
+const castAssemblyId = (id: number): Id.AssemblyId => id as Id.AssemblyId;
+const castNamespaceId = (id: number): Id.NamespaceId => id as Id.NamespaceId;
+const castGroupId = (id: number): Id.GroupId => id as Id.GroupId;
+
 export const castViewId = (id: number): Id.ViewId => id as Id.ViewId;
 
 const pack = (id: number, boxedId: BoxedId): number => id + ((boxedId as number) << 24);
@@ -34,3 +36,24 @@ export const castMemberId = (id: number): Id.MemberId => id as Id.MemberId;
 export const castAnyId = (id: number): Id.AnyId => id as Id.AnyId;
 
 export const nullId = 0 as Id.NullId;
+
+// zero values with the right brands, used as the sample row when creating a table
+export const zero = {
+  // synthetic
+  assemblyId: castAssemblyId(0),
+  groupId: castGroupId(0),
+  viewId: castViewId(0),
+  namespaceId: castNamespaceId(0),
+
+  typeDefId: castTypeDefId(0),
+  typeSpecId: castTypeSpecId(0),
+  genericParamId: castGenericParamId(0),
+
+  typeId: castTypeSpecId(0),
+  methodDefId: castMethodDefId(0),
+  methodSpecId: castMethodSpecId(0),
+  methodId: castMethodDefId(0),
+  memberId: castMemberId(0),
+
+  anyId: castAnyId(0),
+};
