@@ -69,6 +69,11 @@ The references view draws references rather than calls, so neither a popup nor a
 leaf is an assembly, and an edge between two assemblies has nothing beneath it either. Which kind a view is, is
 `ViewType` -- `"calls" | "references"` -- and the model carries one row per view it offers.
 
+Its tree stops at the assemblies, which is what its leaf type says: `createDbItemTree` returns the trunk alone,
+so a namespace, a type or a method is not an item of that view at all. An edge is one row of `tables.references`
+between two assemblies the graph draws -- `getReferences` drops a row with a hidden end, and a row which names
+one assembly twice. Nothing is rolled up, because there is nothing below an assembly to roll up from.
+
 ## Related
 
 - `../ui/INSPECTOR.md` -- how the popup is presented.

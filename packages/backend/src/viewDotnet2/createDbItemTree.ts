@@ -1,5 +1,5 @@
 import type { DotnetOptions } from "../contracts-config";
-import { type AnyDotnetType, NodeType } from "../contracts-ui";
+import { type AnyDotnetType, type AnyLeafType, NodeType } from "../contracts-ui";
 import { toBoolean } from "../sqlCommon2";
 import type { Id, Sql } from "../sqlDotnet2";
 import { anyIdToText, IdAny, netFrameworkGroup, nullId, numbersToAnyId } from "../sqlDotnet2";
@@ -11,7 +11,8 @@ type AnyRow = Sql.Group | Sql.Assembly | Sql.Namespace | Sql.TypeName | Sql.Meth
 export const createDbItemTree = (
   groups: Sql.Group[],
   dbAssemblies: DbAssemblies,
-  options: DotnetOptions
+  options: DotnetOptions,
+  leafType: AnyLeafType
 ): DbItemTree => {
   const separator = "."; // the delimiter within the names of the .NET tree
   const nameDepth = (name: string): number => name.split(separator).length;
@@ -92,6 +93,23 @@ export const createDbItemTree = (
     if (IdAny.isAssemblyId(item)) mapAssemblyItems.set(item.id, item);
   });
 
+  // all items of the tree alphabetically, which the trunk needs on its own when the view stops at the assemblies
+  const sortItems = (items: DbItem[]): void => {
+    items.sort((x, y) => compareOrdinal(x.label, y.label));
+    items.forEach((item) => {
+      if (item.children.length) sortItems(item.children);
+    });
+  };
+  const sortTree = (): void => roots.forEach((root) => sortItems(root.children));
+
+  // The references view stops at the assemblies: an assembly is the leaf of that view, so the namespaces, types and methods below it are
+  // not items of this tree at all -- which is what draws an assembly with nothing beneath it. The trunk is complete by here, so it is the
+  // whole tree for that view
+  if (leafType == NodeType.Assembly) {
+    sortTree();
+    return { roots, mapItems };
+  }
+
   // convert the items within each assembly
   // NB that the Id of these items is unique only within its containing assembly
   for (const [assemblyId, dbAssembly] of dbAssemblies.entries()) {
@@ -128,13 +146,7 @@ export const createDbItemTree = (
   }
 
   // sort all tree alphabetically
-  const sortItems = (items: DbItem[]): void => {
-    items.sort((x, y) => compareOrdinal(x.label, y.label));
-    items.forEach((item) => {
-      if (item.children.length) sortItems(item.children);
-    });
-  };
-  roots.forEach((root) => sortItems(root.children));
+  sortTree();
 
   return { roots, mapItems };
 };

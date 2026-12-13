@@ -1,5 +1,5 @@
-import type { Node, Parent } from "../contracts-ui";
-import { isMixed, isVisibleOrMixed, nodeIdToText, NodeType, textToNodeId } from "../contracts-ui";
+import type { AnyLeafType, Node, Parent } from "../contracts-ui";
+import { isMixed, isVisibleOrMixed, nodeIdToText, textToNodeId } from "../contracts-ui";
 import type { Id } from "../sqlDotnet2";
 import { anyIdToText, IdAny } from "../sqlDotnet2";
 import type { ItemStates } from "./createItemStates";
@@ -10,9 +10,10 @@ export type Nodes = { roots: Node[]; assemblies: Map<Id.AssemblyId, Node>; allNo
 // return an array of root nodes
 // - convert DbItem to Node
 // - convert all roots plus the children of any expanded items
-export const getNodes = (dbItemTree: DbItemTree, itemStates: ItemStates): Nodes => {
-  // a method is the last level of the .NET tree, so it is drawn as one box
-  const isLeaf = (dbItem: DbItem): boolean => dbItem.type == NodeType.Method;
+export const getNodes = (dbItemTree: DbItemTree, itemStates: ItemStates, leafType: AnyLeafType): Nodes => {
+  // the last level of the .NET tree is drawn as one box: a method in the calls view, and an assembly in the references view, whose tree
+  // stops there. Which it is, is the view's leaf type
+  const isLeaf = (dbItem: DbItem): boolean => dbItem.type == leafType;
 
   const assemblies: Map<Id.AssemblyId, Node> = new Map();
   const allNodes: Map<string, Node> = new Map();

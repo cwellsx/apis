@@ -275,6 +275,33 @@ describe("testViewStates", function () {
           });
         }
       }
+
+      // The references view is not a variant of the calls scenario: its leaves are assemblies, so the steps above -- which expand a
+      // type into methods, hide a group and collapse `Microsoft` -- have nothing to act on. What there is to see is its default state:
+      // which nodes the tree draws, and which assemblies are drawn as an edge. The two implementations agree on the edges of this
+      // dataset, but by different rules: old draws the assemblies which call each other -- `insertCalls` rolls calls up to assembly
+      // level in the `calls` table -- and the new one draws the rows of `tables.references`, so a reference which no call uses is an
+      // edge of the new view and not of the old
+      describe("viewType: references", function () {
+        let viewState: ViewState;
+        let suffix = 0;
+
+        before(function () {
+          viewState = impl.createViewState("references", { clusterNamespaces: false, clusterTypes: false });
+          viewState.resetNodeStates();
+        });
+
+        it("initial state", function () {
+          const graphNodes = viewState.getGraphNodes();
+          const filenameRoot = `references-${suffix++}`;
+          printTestLines(impl.output.file, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
+          printTestLines(
+            impl.output.file,
+            `${filenameRoot}.calls.txt`,
+            printVisibleCalls(graphNodes, impl.withCallTokens)
+          );
+        });
+      });
     });
   }
 });
