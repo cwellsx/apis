@@ -1,7 +1,8 @@
 import type { SqlTable } from "sqlio";
+import { NodeType } from "../contracts-ui";
 import { fromBoolean } from "../sqlCommon2";
 import type { Id, Sql } from "../sqlDotnet2";
-import { IdAny, IdTest, netFrameworkGroup, nullId } from "../sqlDotnet2";
+import { anyIdToText, IdAny, IdTest, netFrameworkGroup, nullId } from "../sqlDotnet2";
 import { getOrSet, isDefined } from "../utils";
 import { createItemWalk } from "./createItemWalk";
 import { DbBooleans, DbItem, DbItemTree, DbViewState } from "./dbTypes";
@@ -46,8 +47,21 @@ export const createItemStates = (
     visible = { tops: new Map(), items: new Map() };
   };
 
-  // only netFrameworkGroup is not-expanded and not-visible by default
-  const defaultExpanded = (anyId: IdAny.AnyId): boolean => IdAny.isGroupId(anyId) && anyId.id != netFrameworkGroupId;
+  // A namespace which is alone in the first layer of its assembly: expanding the assembly would reveal a single node,
+  // and that node reveals nothing itself until it is expanded by hand, so it is expanded by default instead. It can
+  // still be collapsed, like any other node. The item tree answers the question as it is drawn -- an assembly's
+  // children are the nodes which opening it reveals -- rather than by asking which namespaces declare nothing
+  const defaultExpandedNamespaces = new Set<string>();
+  dbItemTree.mapItems.forEach((dbItem) => {
+    if (!IdAny.isAssemblyId(dbItem)) return;
+    const namespaces = dbItem.children.filter((child) => child.type == NodeType.Namespace);
+    if (namespaces.length == 1) defaultExpandedNamespaces.add(anyIdToText(namespaces[0]));
+  });
+
+  // only netFrameworkGroup is not-expanded and not-visible by default, and a namespace which is alone in the first
+  // layer of its assembly is expanded by default
+  const defaultExpanded = (anyId: IdAny.AnyId): boolean =>
+    IdAny.isGroupId(anyId) ? anyId.id != netFrameworkGroupId : defaultExpandedNamespaces.has(anyIdToText(anyId));
   const defaultHidden = (anyId: IdAny.AnyId): boolean => IdAny.isGroupId(anyId) && anyId.id == netFrameworkGroupId;
 
   // one item's state, written to one of the two places it is kept, as absence when it equals the default. The pair is
