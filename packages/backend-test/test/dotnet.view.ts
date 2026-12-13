@@ -27,6 +27,9 @@ type Impl = {
   createViewState: (viewType: ViewType, options: DotnetOptions) => ViewState;
   // the snapshots are the pinned oracle and the example files are versioned: both stay the shipped implementation's
   withSnapshots: boolean;
+  // the popups the scenario asks for are written as text for both implementations, so that they are compared like the nodes and the
+  // calls are; only the shipped one's are copied into the snapshots folder
+  withPopups: boolean;
   // an image costs a graphviz run per step, and the text files are what the two implementations are compared by
   withImages: boolean;
   // a call's token line holds node ids, which the two implementations format differently
@@ -46,6 +49,7 @@ const impls: Impl[] = [
       return createDotnetViewStateLegacy(tables, view.viewType, view.id, options);
     },
     withSnapshots: true,
+    withPopups: true,
     withImages: true,
     withCallTokens: false,
   },
@@ -58,34 +62,38 @@ const impls: Impl[] = [
       return createDotnetViewStateNext(tables2, view.viewType, view.id, options);
     },
     withSnapshots: false,
+    withPopups: true,
     withImages: false,
     withCallTokens: false,
   },
 ];
 
-// the snapshot of a step: its tree and calls are always copied into the version-controlled snapshots folder, and
-// the popups the call asked for are rendered to text into the same folder -- see SNAPSHOTS.md
-const printSnapshot = (snapshot: SnapshotOptions, filenameRoot: string, graphNodes: GraphNodes): void => {
-  ["nodes.txt", "calls.txt"].forEach((extension) =>
+// the popups a step asked for, rendered to text into the implementation's own folder: the requested edges and nodes are the same for
+// both implementations, so the two files can be compared like the nodes and the calls can
+const printPopups = (
+  fileViewState: (filename: string) => string,
+  snapshot: SnapshotOptions,
+  filenameRoot: string,
+  graphNodes: GraphNodes
+): void => {
+  if (snapshot.edges?.length)
+    printTestLines(fileViewState, `${filenameRoot}.edgePopups.txt`, printEdgePopups(graphNodes, snapshot.edges));
+  if (snapshot.nodes?.length)
+    printTestLines(fileViewState, `${filenameRoot}.nodePopups.txt`, printNodePopups(graphNodes, snapshot.nodes));
+};
+
+// the snapshot of a step: its tree, calls and popups are copied into the version-controlled snapshots folder -- see SNAPSHOTS.md.
+// The popups are printed into the shipped implementation's folder before this, and are only copied here
+const copySnapshot = (snapshot: SnapshotOptions, filenameRoot: string): void => {
+  const extensions = ["nodes.txt", "calls.txt"];
+  if (snapshot.edges?.length) extensions.push("edgePopups.txt");
+  if (snapshot.nodes?.length) extensions.push("nodePopups.txt");
+  extensions.forEach((extension) =>
     fs.copyFileSync(
       fileViewState(`${filenameRoot}.${extension}`),
       path.join(dirSnapshots, `${filenameRoot}.${extension}`)
     )
   );
-  if (snapshot.edges?.length) {
-    printTestLines(fileViewState, `${filenameRoot}.edgePopups.txt`, printEdgePopups(graphNodes, snapshot.edges));
-    fs.copyFileSync(
-      fileViewState(`${filenameRoot}.edgePopups.txt`),
-      path.join(dirSnapshots, `${filenameRoot}.edgePopups.txt`)
-    );
-  }
-  if (snapshot.nodes?.length) {
-    printTestLines(fileViewState, `${filenameRoot}.nodePopups.txt`, printNodePopups(graphNodes, snapshot.nodes));
-    fs.copyFileSync(
-      fileViewState(`${filenameRoot}.nodePopups.txt`),
-      path.join(dirSnapshots, `${filenameRoot}.nodePopups.txt`)
-    );
-  }
 };
 
 // which popups to render to text when snapshotting: edges and nodes of the graph, by their labels
@@ -171,7 +179,8 @@ describe("testViewStates", function () {
                 printVisibleCalls(graphNodes, impl.withCallTokens)
               );
 
-              if (snapshot && impl.withSnapshots) printSnapshot(snapshot, filenameRoot, graphNodes);
+              if (snapshot && impl.withPopups) printPopups(impl.fileViewState, snapshot, filenameRoot, graphNodes);
+              if (snapshot && impl.withSnapshots) copySnapshot(snapshot, filenameRoot);
 
               assert(graphNodes.imageData.edges.length != 0);
 

@@ -1,16 +1,18 @@
 import type { DotnetOptions } from "../contracts-config";
 import { AnyLeafType, AnyNodeType, Node, NodeId, nodeIdToText, NodeState, NodeType } from "../contracts-ui";
 import { textToAnyId, type Id, type IdAny, type Sql, type ViewType } from "../sqlDotnet2";
-import { GraphNodes, ViewState } from "../types";
+import { GraphNodes, nodeIdsToEdgeId, ViewState } from "../types";
 import { assert, getOrThrow } from "../utils";
 import { createDbArgs } from "./createDbArgs";
 import { createDbAssemblies } from "./createDbAssemblies";
 import { createDbCalls } from "./createDbCalls";
+import { createDbFullNames } from "./createDbFullNames";
 import { createDbItemTree } from "./createDbItemTree";
 import { createDbViewState } from "./createDbViewState";
 import { createItemStates } from "./createItemStates";
 import { getEdges } from "./getEdges";
 import { getNodes } from "./getNodes";
+import { getPopups } from "./getPopups";
 
 export const createDotnetViewState = (
   tables: Sql.Tables,
@@ -23,6 +25,7 @@ export const createDotnetViewState = (
   const dbViewState = createDbViewState(tables, viewId);
   const dbCalls = createDbCalls(tables);
   const dbArgs = createDbArgs(tables);
+  const dbFullNames = createDbFullNames(tables);
 
   const itemStates = createItemStates(tables, dbItemTree, dbViewState, viewId);
 
@@ -37,10 +40,17 @@ export const createDotnetViewState = (
 
   const getGraphNodes = (): GraphNodes => {
     const nodes = getNodes(dbItemTree, itemStates);
-    const edges = getEdges(dbItemTree, dbCalls, nodes, dbArgs);
+    const graphEdges = getEdges(dbItemTree, dbCalls, nodes, dbArgs);
+    const { edgePopups, nodePopups } = getPopups(nodes, dbItemTree, itemStates, dbFullNames, graphEdges);
     const { roots, allNodes } = nodes;
     const graphNodes: GraphNodes = {
-      imageData: { roots, edges },
+      // a drawn edge is a node pair with the calls bundled into it; what the image is given is its id
+      imageData: {
+        roots,
+        edges: graphEdges.map((edge) => nodeIdsToEdgeId(edge.nodes.client.nodeId, edge.nodes.server.nodeId)),
+      },
+      edgePopups,
+      nodePopups,
       leafType: getLeafType(),
       getNode: (nodeId: NodeId) => getOrThrow(allNodes, nodeIdToText(nodeId)),
       findNode: (predicate: (node: Node) => boolean) => [...allNodes.values()].find(predicate),
