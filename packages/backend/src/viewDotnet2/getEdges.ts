@@ -3,6 +3,7 @@ import { isParent, nodeIdToText } from "../contracts-ui";
 import { anyIdToText, Id, IdAny } from "../sqlDotnet2";
 import { nodeIdTextToEdgeIdText } from "../types";
 import { assert, getOrSet, getOrThrow, isDefined } from "../utils";
+import type { ItemStates } from "./createItemStates";
 import type { DbArgs, DbCalls, DbEdges, DbItem, DbItemTree } from "./dbTypes";
 import type { Nodes } from "./getNodes";
 
@@ -19,7 +20,13 @@ export type EdgeChildren = { client: DbItem; server: DbItem };
 // That is the shape the popup contract asks for -- EdgeInfo in contracts-ui, less the naming of each row
 export type GraphEdge = { nodes: { client: Node; server: Node }; children: EdgeChildren[] };
 
-export const getEdges = (dbItemTree: DbItemTree, allDbCalls: DbCalls, nodes: Nodes, allDbArgs: DbArgs): GraphEdge[] => {
+export const getEdges = (
+  dbItemTree: DbItemTree,
+  allDbCalls: DbCalls,
+  nodes: Nodes,
+  allDbArgs: DbArgs,
+  itemStates: ItemStates
+): GraphEdge[] => {
   const { assemblies, allNodes } = nodes;
 
   // helper to get a node
@@ -27,19 +34,23 @@ export const getEdges = (dbItemTree: DbItemTree, allDbCalls: DbCalls, nodes: Nod
 
   const getItem = (anyId: IdAny.AnyId): DbItem => getOrThrow(dbItemTree.mapItems, anyIdToText(anyId));
 
-  // The nearest drawn node at or above an item, and the child of that node the item is below -- which is the item itself when the
-  // item is the node, and is the endpoint of a call to a leaf of the view. The walk up the parents is the same question whether
-  // the item is a method which was called or a type a call was instantiated with, which is what lets the two share the edge
-  // loops below. A collapsed assembly needs no short-cut: its node is in allNodes, so the walk finds it like any other
+  // The nearest drawn node at or above an item, and the child of that node the item comes from -- which is the item itself
+  // when the item is the node, and is the endpoint of a call to a leaf of the view. An item which is expanded by default is
+  // not a suitable child, because the view never shows it as a closed box: each suitable item overwrites the one below it, so
+  // what the walk leaves is the highest item below the node which is not expanded by default, and a popup names what such a
+  // namespace reveals rather than the namespace. The walk up the parents is the same question whether the item is a method
+  // which was called or a type a call was instantiated with, which is what lets the two share the edge loops below. A
+  // collapsed assembly needs no short-cut: its node is in allNodes, so the walk finds it like any other
   const findNode = (itemId: IdAny.ItemDefId): NodePair => {
-    let child = getItem(itemId);
-    let item = child;
+    let item = getItem(itemId);
+    let child = item;
     for (;;) {
       const node = getNode(item);
       if (node) return { node, child };
+      // no node => look higher up
       const parent = item.parent;
       assert(isDefined(parent));
-      child = item;
+      if (!itemStates.isExpandedByDefault(item)) child = item;
       item = parent;
     }
   };

@@ -6,7 +6,7 @@ import { assert, compareOrdinal, getOrSet, getOrThrow } from "../utils";
 import type { DbFullNames } from "./createDbFullNames";
 import type { ItemStates } from "./createItemStates";
 import type { DbItem, DbItemTree } from "./dbTypes";
-import type { GraphEdge } from "./getEdges";
+import type { EdgeChildren, GraphEdge } from "./getEdges";
 import type { Nodes } from "./getNodes";
 
 // what a node popup and an edge popup are made of: the tree answers for what is inside a node, and the drawn edge answers for what is
@@ -51,18 +51,28 @@ export const getPopups = (
   // an edge popup is the edge's two nodes and the child pairs bundled into it, which the edge collected as it was drawn
   const edgePopups: EdgePopups = new Map();
   for (const edge of graphEdges) {
-    const labels: EdgeLabels[] = edge.children.map((children) => ({
+    const clientText = nodeIdToText(edge.nodes.client.nodeId);
+    const serverText = nodeIdToText(edge.nodes.server.nodeId);
+
+    // A row which is the edge's own two nodes says nothing the header does not: it is the case of an edge which is a single call
+    // between two leaves, where there is nothing one level down on either side. Old had this rule as a test of the leaf type;
+    // stated over the children it needs no leaf type, and it drops the same rows
+    const isNodePair = (children: EdgeChildren): boolean =>
+      anyIdToText(children.client) == clientText && anyIdToText(children.server) == serverText;
+    const rows = edge.children.filter((children) => !isNodePair(children));
+
+    // every drawn edge is a bundle of calls, so a row is expected: an edge with none is an edge which is itself one call
+    assert(
+      rows.length > 0 || edge.children.every(isNodePair),
+      `no calls one level down for ${edge.nodes.client.label} -> ${edge.nodes.server.label}`
+    );
+
+    const labels: EdgeLabels[] = rows.map((children) => ({
       client: toRowLabel(children.client),
       server: toRowLabel(children.server),
     }));
     labels.sort(compareRows);
 
-    // every drawn edge is a bundle of calls, so there is always something one level down: an empty popup would mean an edge whose
-    // calls were lost rather than an unusual edge
-    assert(labels.length > 0, `no calls one level down for ${edge.nodes.client.label} -> ${edge.nodes.server.label}`);
-
-    const clientText = nodeIdToText(edge.nodes.client.nodeId);
-    const serverText = nodeIdToText(edge.nodes.server.nodeId);
     edgePopups.set(nodeIdTextToEdgeIdText(clientText, serverText), { nodes: edge.nodes, labels });
   }
 

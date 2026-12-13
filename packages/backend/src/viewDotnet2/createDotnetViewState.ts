@@ -40,7 +40,7 @@ export const createDotnetViewState = (
 
   const getGraphNodes = (): GraphNodes => {
     const nodes = getNodes(dbItemTree, itemStates);
-    const graphEdges = getEdges(dbItemTree, dbCalls, nodes, dbArgs);
+    const graphEdges = getEdges(dbItemTree, dbCalls, nodes, dbArgs, itemStates);
     const { edgePopups, nodePopups } = getPopups(nodes, dbItemTree, itemStates, dbFullNames, graphEdges);
     const { roots, allNodes } = nodes;
     const graphNodes: GraphNodes = {

@@ -1,3 +1,4 @@
+import * as fs from "fs";
 import path from "path";
 import { pathExists, pathMkdir } from "./file";
 
@@ -17,16 +18,31 @@ export const dirSnapshots = path.join(dirRoot, "snapshots");
 export const dirAppData = path.join(dirTestRoot, "appData");
 pathMkdir(dirAppData);
 
-// viewState
+// The folder one implementation's view state is written to: what that implementation is called, the folder itself, how a
+// file in it is named, and how to empty it before the run which fills it. The four belong together -- a folder which is
+// emptied has to be the folder the files are written to -- so they are made here and handed around as one thing. The
+// shipped implementation and the reimplementation have a folder each, so that the two can be compared file for file
+export type ViewStateOutput = { name: string; dir: string; file: (filename: string) => string; reset: () => void };
 
-const dirViewState = path.join(dirTestRoot, "viewState");
-pathMkdir(dirViewState);
-export const fileViewState = (filename: string) => path.join(dirViewState, filename);
+const makeOutputFolder = (name: string, dirName: string): ViewStateOutput => {
+  const dir = path.join(dirTestRoot, dirName);
+  // a folder a run empties has to be one this test owns: inside the generated tree, and named for the output it holds
+  if (path.dirname(dir) != dirTestRoot || !dirName.startsWith("viewState"))
+    throw new Error(`not an output folder: ${dir}`);
+  pathMkdir(dir);
 
-// the same files written by the reimplementation, so that the two folders can be compared file for file
-const dirViewState2 = path.join(dirTestRoot, "viewState2");
-pathMkdir(dirViewState2);
-export const fileViewState2 = (filename: string) => path.join(dirViewState2, filename);
+  // Emptying is a recursive delete, which is the way these things go wrong, and it takes no argument: the only folder it can
+  // reach is the one this object writes to, which nothing else writes and git does not track
+  const reset = (): void => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    pathMkdir(dir);
+  };
+
+  return { name, dir, file: (filename) => path.join(dir, filename), reset };
+};
+
+export const outputViewState = makeOutputFolder("viewDotnet", "viewState");
+export const outputViewState2 = makeOutputFolder("viewDotnet2", "viewState2");
 
 // db files
 

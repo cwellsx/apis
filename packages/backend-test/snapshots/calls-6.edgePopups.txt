@@ -1,3 +1,6 @@
 Core.Application (n) -> Core.Cecil (n)
 Core.Application.App (t) -> Core.Cecil.AssemblyData (t)
 Core.Application.App (t) -> Core.Cecil.AssemblyResolver (t)
+Core.Application (n) -> Mono.Cecil (a)
+Core.Application.App (t) -> Mono.Cecil (n)
+TestLoad (m) -> WriteJsonToFiles (m)

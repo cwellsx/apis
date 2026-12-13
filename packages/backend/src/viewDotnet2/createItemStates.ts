@@ -12,6 +12,7 @@ export type ItemStates = {
   setIsExpanded: (anyId: IdAny.AnyId, isExpanded: boolean) => void;
   setIsVisible: (anyId: IdAny.AnyId, isVisible: boolean) => void;
   isExpanded: (anyId: IdAny.AnyId) => boolean;
+  isExpandedByDefault: (dbItem: DbItem) => boolean;
   isVisibleDbItem: (dbItem: DbItem) => boolean;
 };
 
@@ -62,6 +63,11 @@ export const createItemStates = (
   // layer of its assembly is expanded by default
   const defaultExpanded = (anyId: IdAny.AnyId): boolean =>
     IdAny.isGroupId(anyId) ? anyId.id != netFrameworkGroupId : defaultExpandedNamespaces.has(anyIdToText(anyId));
+
+  // A namespace which is expanded by default is one the view never shows as a closed box, so a level named below a node is
+  // what such a namespace reveals rather than the namespace itself -- which is what a popup asks this of a child for
+  const isExpandedByDefault = (dbItem: DbItem): boolean =>
+    dbItem.type == NodeType.Namespace && defaultExpandedNamespaces.has(anyIdToText(dbItem));
   const defaultHidden = (anyId: IdAny.AnyId): boolean => IdAny.isGroupId(anyId) && anyId.id == netFrameworkGroupId;
 
   // one item's state, written to one of the two places it is kept, as absence when it equals the default. The pair is
@@ -204,5 +210,5 @@ export const createItemStates = (
     return result;
   };
 
-  return { reset, setIsExpanded, setIsVisible, isExpanded, isVisibleDbItem };
+  return { reset, setIsExpanded, setIsVisible, isExpanded, isExpandedByDefault, isVisibleDbItem };
 };

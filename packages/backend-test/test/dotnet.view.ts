@@ -13,17 +13,16 @@ import { createDotnetViewState as createDotnetViewStateNext } from "sut/viewDotn
 import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
 import { createDotnetTables, createDotnetTables2 } from "./utils/createDotnetTables";
-import { dirSnapshots, fileExample, fileViewState, fileViewState2 } from "./utils/paths";
+import { dirSnapshots, fileExample, outputViewState, outputViewState2, type ViewStateOutput } from "./utils/paths";
 import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
 import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
 import { printTestLines } from "./utils/printTestLines";
 
-// Both implementations are driven through the same scenario, each into a folder of its own with the same filenames, so
-// that the two folders can be compared file for file: viewState is the implementation which is still the shipped one
-// and viewState2 the reimplementation.
+// Both implementations are driven through the same scenario, each into an output folder of its own with the same filenames,
+// so that the two folders can be compared file for file: viewState is the implementation which is still the shipped one and
+// viewState2 the reimplementation
 type Impl = {
-  name: string;
-  fileViewState: (filename: string) => string;
+  output: ViewStateOutput;
   createViewState: (viewType: ViewType, options: DotnetOptions) => ViewState;
   // the snapshots are the pinned oracle and the example files are versioned: both stay the shipped implementation's
   withSnapshots: boolean;
@@ -41,8 +40,7 @@ let tables2: Tables2;
 
 const impls: Impl[] = [
   {
-    name: "viewDotnet",
-    fileViewState,
+    output: outputViewState,
     createViewState: (viewType, options) => {
       const view = tables.views.selectOne({ viewType });
       assert(!!view);
@@ -51,11 +49,10 @@ const impls: Impl[] = [
     withSnapshots: true,
     withPopups: true,
     withImages: true,
-    withCallTokens: false,
+    withCallTokens: true,
   },
   {
-    name: "viewDotnet2",
-    fileViewState: fileViewState2,
+    output: outputViewState2,
     createViewState: (viewType, options) => {
       const view = tables2.views.selectOne({ viewType });
       assert(!!view);
@@ -84,7 +81,11 @@ const printPopups = (
 
 // the snapshot of a step: its tree, calls and popups are copied into the version-controlled snapshots folder -- see SNAPSHOTS.md.
 // The popups are printed into the shipped implementation's folder before this, and are only copied here
-const copySnapshot = (snapshot: SnapshotOptions, filenameRoot: string): void => {
+const copySnapshot = (
+  fileViewState: (filename: string) => string,
+  snapshot: SnapshotOptions,
+  filenameRoot: string
+): void => {
   const extensions = ["nodes.txt", "calls.txt"];
   if (snapshot.edges?.length) extensions.push("edgePopups.txt");
   if (snapshot.nodes?.length) extensions.push("nodePopups.txt");
@@ -106,7 +107,7 @@ const copyExample = (viewType: ViewType): void => {
   const from = `${viewType}-0`;
   const extensions = ["dot", "svg", "nodes.txt"];
   extensions.forEach((extension) =>
-    fs.copyFileSync(fileViewState(`${from}.${extension}`), fileExample(`example-${viewType}.${extension}`))
+    fs.copyFileSync(outputViewState.file(`${from}.${extension}`), fileExample(`example-${viewType}.${extension}`))
   );
 };
 
@@ -149,7 +150,14 @@ describe("testViewStates", function () {
   ];
 
   for (const impl of impls) {
-    describe(impl.name, function () {
+    describe(impl.output.name, function () {
+      // A run of the scenario is the only source of its folder's files. Emptying it first is what makes that true even when
+      // a step is renamed or removed: otherwise the earlier run's files sit beside the new ones and read as output. Once per
+      // implementation, because both variants write into the same folder under different names
+      before(function () {
+        impl.output.reset();
+      });
+
       const viewTypes: ViewType[] = ["calls"];
       for (const viewType of viewTypes) {
         //continue;
@@ -170,17 +178,14 @@ describe("testViewStates", function () {
             });
 
             const printViewState = async (snapshot?: SnapshotOptions) => {
+              const { file } = impl.output;
               const graphNodes = viewState.getGraphNodes();
               const filenameRoot = `${viewType}${variant.name}-${suffix++}`;
-              printTestLines(impl.fileViewState, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
-              printTestLines(
-                impl.fileViewState,
-                `${filenameRoot}.calls.txt`,
-                printVisibleCalls(graphNodes, impl.withCallTokens)
-              );
+              printTestLines(file, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
+              printTestLines(file, `${filenameRoot}.calls.txt`, printVisibleCalls(graphNodes, impl.withCallTokens));
 
-              if (snapshot && impl.withPopups) printPopups(impl.fileViewState, snapshot, filenameRoot, graphNodes);
-              if (snapshot && impl.withSnapshots) copySnapshot(snapshot, filenameRoot);
+              if (snapshot && impl.withPopups) printPopups(file, snapshot, filenameRoot, graphNodes);
+              if (snapshot && impl.withSnapshots) copySnapshot(file, snapshot, filenameRoot);
 
               assert(graphNodes.imageData.edges.length != 0);
 
@@ -188,10 +193,10 @@ describe("testViewStates", function () {
                 const result = await createImage(graphNodes.imageData, false);
                 assert(typeof result === "object");
 
-                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.svg`), result.svg);
-                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.dot`), result.dotText);
-                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.map`), result.mapXml);
-                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.json`), stringify(graphNodes.imageData));
+                fs.writeFileSync(file(`${filenameRoot}.svg`), result.svg);
+                fs.writeFileSync(file(`${filenameRoot}.dot`), result.dotText);
+                fs.writeFileSync(file(`${filenameRoot}.map`), result.mapXml);
+                fs.writeFileSync(file(`${filenameRoot}.json`), stringify(graphNodes.imageData));
 
                 log(`${filenameRoot}.svg`);
               }
@@ -246,13 +251,24 @@ describe("testViewStates", function () {
               const [graphNodes, node] = getForestNode(viewState, "Program", NodeType.Type);
               assert(!!node);
               viewState.setNodeState(node.nodeId, node.type, { isExpanded: true, isHidden: false }, graphNodes);
+              // The popups are the sample the snapshots pin, so they are chosen to cover the kinds of row and of node there
+              // are: a method to a method (the row which is a node itself), a type to a namespace (an edge to a closed
+              // assembly), and a type to a type; and, as nodes, a group whose children are assemblies, an assembly which is
+              // open and one which is closed. Nothing here names an assembly which the .NET bridge is expected to replace.
               await printViewState({
-                edges: [{ clientLabel: "Core.Application", serverLabel: "Core.Cecil" }],
+                edges: [
+                  { clientLabel: "Core.Application", serverLabel: "Core.Cecil" },
+                  { clientLabel: "Core.Application", serverLabel: "Mono.Cecil" },
+                  { clientLabel: "TestLoad", serverLabel: "WriteJsonToFiles" },
+                ],
                 nodes: [
                   { label: "Core.Application", type: NodeType.Namespace },
                   { label: "Assertions", type: NodeType.Type },
                   { label: "Program", type: NodeType.Type },
                   { label: "WriteJsonToFiles", type: NodeType.Method },
+                  { label: "Core", type: NodeType.Group },
+                  { label: "Core", type: NodeType.Assembly },
+                  { label: "Mono.Cecil", type: NodeType.Assembly },
                 ],
               });
             });
