@@ -1,8 +1,9 @@
-import type { Node } from "../contracts-ui";
+import type { EdgeId, EdgeLabels, EdgePopups, Node } from "../contracts-ui";
 import { isParent, nodeIdToText } from "../contracts-ui";
 import { anyIdToText, Id, IdAny } from "../sqlDotnet2";
-import { nodeIdTextToEdgeIdText } from "../types";
-import { assert, getOrSet, getOrThrow, isDefined } from "../utils";
+import { nodeIdsToEdgeId, nodeIdTextToEdgeIdText } from "../types";
+import { assert, compareOrdinal, getOrSet, getOrThrow, isDefined } from "../utils";
+import type { ItemLabels } from "./createItemLabels";
 import type { ItemStates } from "./createItemStates";
 import type { DbArgs, DbCalls, DbEdges, DbItem, DbItemTree } from "./dbTypes";
 import type { Nodes } from "./getNodes";
@@ -10,17 +11,19 @@ import type { Nodes } from "./getNodes";
 // The node a call is drawn to, and the child of that node the call comes from. An edge is a bundle of the calls one level below
 // its two nodes -- the method-to-method calls between two collapsed types, the type-to-type calls between two collapsed
 // namespaces -- so an endpoint answers both questions at once, and the walk up to the node passes the child on the way
-export type NodePair = { node: Node; child: DbItem };
+type NodePair = { node: Node; child: DbItem };
 
 // One row of an edge's popup: the child of the client node and the child of the server node which a call or an argument was
 // rolled up from
-export type EdgeChildren = { client: DbItem; server: DbItem };
+type EdgeChildren = { client: DbItem; server: DbItem };
 
 // A drawn edge: the two nodes it is drawn between, which is its header, and the child pairs bundled into it, which are its rows.
 // That is the shape the popup contract asks for -- EdgeInfo in contracts-ui, less the naming of each row
-export type GraphEdge = { nodes: { client: Node; server: Node }; children: EdgeChildren[] };
+type GraphEdge = { nodes: { client: Node; server: Node }; children: EdgeChildren[] };
 
-export const getEdges = (
+// The edges the view draws: one per pair of nodes a call or an argument is rolled up to, each holding the child pairs it was rolled up
+// from. A call resolves to the nearest drawn node above it, which is what makes an edge the same edge however many calls it bundles
+const getDrawnEdges = (
   dbItemTree: DbItemTree,
   allDbCalls: DbCalls,
   nodes: Nodes,
@@ -55,7 +58,7 @@ export const getEdges = (
     }
   };
 
-  const edges: GraphEdge[] = [];
+  const graphEdges: GraphEdge[] = [];
 
   // the drawn edges by their text, and per edge the child pairs it already holds
   const seen = new Map<string, GraphEdge>();
@@ -75,7 +78,7 @@ export const getEdges = (
     const graphEdge: GraphEdge = found ?? { nodes: { client: client.node, server: server.node }, children: [] };
     if (!found) {
       seen.set(key, graphEdge);
-      edges.push(graphEdge);
+      graphEdges.push(graphEdge);
     }
 
     // an edge between two collapsed assemblies collects every call between them, and its rows are the pairs of children those
@@ -116,5 +119,58 @@ export const getEdges = (
   addEdges(allDbCalls);
   addEdges(allDbArgs);
 
-  return edges;
+  return graphEdges;
+};
+
+// the order of the rows is part of the contract, so it is decided here rather than by each front end
+const compareRows = (x: EdgeLabels, y: EdgeLabels): number =>
+  compareOrdinal(x.client.label, y.client.label) || compareOrdinal(x.server.label, y.server.label);
+
+// What a drawn edge is shown as when it is hovered: the edge's own two nodes, which is the popup's header, and one row per child pair
+// bundled into it -- each named in full and the rows sorted, so that every front end shows the same rows in the same order
+const toEdgePopups = (graphEdges: GraphEdge[], itemLabels: ItemLabels): EdgePopups => {
+  const edgePopups: EdgePopups = new Map();
+  for (const edge of graphEdges) {
+    const { client, server } = edge.nodes;
+    const clientText = nodeIdToText(client.nodeId);
+    const serverText = nodeIdToText(server.nodeId);
+
+    // A row which is the edge's own two nodes says nothing the header does not: it is the case of an edge which is a single call
+    // between two leaves, where there is nothing one level down on either side. Old had this rule as a test of the leaf type;
+    // stated over the children it needs no leaf type, and it drops the same rows
+    const isNodePair = (children: EdgeChildren): boolean =>
+      anyIdToText(children.client) == clientText && anyIdToText(children.server) == serverText;
+    const rows = edge.children.filter((children) => !isNodePair(children));
+
+    // every drawn edge is a bundle of calls, so a row is expected: an edge with none is an edge which is itself one call
+    assert(
+      rows.length > 0 || edge.children.every(isNodePair),
+      `no calls one level down for ${client.label} -> ${server.label}`
+    );
+
+    const labels: EdgeLabels[] = rows.map((children) => ({
+      client: itemLabels.toRowLabel(children.client),
+      server: itemLabels.toRowLabel(children.server),
+    }));
+    labels.sort(compareRows);
+
+    edgePopups.set(nodeIdTextToEdgeIdText(clientText, serverText), { nodes: edge.nodes, labels });
+  }
+  return edgePopups;
+};
+
+// An edge is drawn as one pair of node ids and hovered as one popup: the two are projections of the same drawn edges, so they are made
+// from one list rather than by walking the calls twice
+export const getEdges = (
+  dbItemTree: DbItemTree,
+  allDbCalls: DbCalls,
+  nodes: Nodes,
+  allDbArgs: DbArgs,
+  itemStates: ItemStates,
+  itemLabels: ItemLabels
+): { edges: EdgeId[]; edgePopups: EdgePopups } => {
+  const graphEdges = getDrawnEdges(dbItemTree, allDbCalls, nodes, allDbArgs, itemStates);
+  const edges = graphEdges.map((edge) => nodeIdsToEdgeId(edge.nodes.client.nodeId, edge.nodes.server.nodeId));
+  const edgePopups = toEdgePopups(graphEdges, itemLabels);
+  return { edges, edgePopups };
 };

@@ -1,8 +1,8 @@
 import type { Sql } from "../sqlDotnet2";
 import { anyIdToText, IdAny, IdTest } from "../sqlDotnet2";
 
-// The full name of everything the model names, keyed the way a node id is. A popup row shows a full name where the tree draws a
-// label -- `Core.Application.App`, not `App` -- so this is the only thing a row needs beyond the tree
+// The full name of everything the model names, keyed the way a node id is: what a popup row is named by, where the tree draws the
+// label -- `Core.Application.App`, not `App`
 export type DbFullNames = Map<string, string>;
 
 export const createDbFullNames = (tables: Sql.Tables): DbFullNames => {

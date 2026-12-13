@@ -1,18 +1,18 @@
 import type { DotnetOptions } from "../contracts-config";
 import { AnyLeafType, AnyNodeType, Node, NodeId, nodeIdToText, NodeState, NodeType } from "../contracts-ui";
 import { textToAnyId, type Id, type IdAny, type Sql, type ViewType } from "../sqlDotnet2";
-import { GraphNodes, nodeIdsToEdgeId, ViewState } from "../types";
+import { GraphNodes, ViewState } from "../types";
 import { assert, getOrThrow } from "../utils";
 import { createDbArgs } from "./createDbArgs";
 import { createDbAssemblies } from "./createDbAssemblies";
 import { createDbCalls } from "./createDbCalls";
-import { createDbFullNames } from "./createDbFullNames";
 import { createDbItemTree } from "./createDbItemTree";
 import { createDbViewState } from "./createDbViewState";
+import { createItemLabels } from "./createItemLabels";
 import { createItemStates } from "./createItemStates";
 import { getEdges } from "./getEdges";
+import { getNodePopups } from "./getNodePopups";
 import { getNodes } from "./getNodes";
-import { getPopups } from "./getPopups";
 
 export const createDotnetViewState = (
   tables: Sql.Tables,
@@ -25,7 +25,7 @@ export const createDotnetViewState = (
   const dbViewState = createDbViewState(tables, viewId);
   const dbCalls = createDbCalls(tables);
   const dbArgs = createDbArgs(tables);
-  const dbFullNames = createDbFullNames(tables);
+  const itemLabels = createItemLabels(tables);
 
   const itemStates = createItemStates(tables, dbItemTree, dbViewState, viewId);
 
@@ -40,15 +40,12 @@ export const createDotnetViewState = (
 
   const getGraphNodes = (): GraphNodes => {
     const nodes = getNodes(dbItemTree, itemStates);
-    const graphEdges = getEdges(dbItemTree, dbCalls, nodes, dbArgs, itemStates);
-    const { edgePopups, nodePopups } = getPopups(nodes, dbItemTree, itemStates, dbFullNames, graphEdges);
+    const { edges, edgePopups } = getEdges(dbItemTree, dbCalls, nodes, dbArgs, itemStates, itemLabels);
+    // the node popups are made from the edge popups, since the calls which touch a node are its edges read one endpoint at a time
+    const nodePopups = getNodePopups(nodes, dbItemTree, edgePopups, itemStates, itemLabels);
     const { roots, allNodes } = nodes;
     const graphNodes: GraphNodes = {
-      // a drawn edge is a node pair with the calls bundled into it; what the image is given is its id
-      imageData: {
-        roots,
-        edges: graphEdges.map((edge) => nodeIdsToEdgeId(edge.nodes.client.nodeId, edge.nodes.server.nodeId)),
-      },
+      imageData: { roots, edges },
       edgePopups,
       nodePopups,
       leafType: getLeafType(),
