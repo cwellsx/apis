@@ -10,7 +10,7 @@ const separator = "|"; // single: "||" joins the two node ids of an edge (types/
 
 // A node is identified by its assembly and by its id within it, and one text says both.
 // A group or an assembly is its own container, so it has no assembly of its own and its text is `0|id`.
-export const anyIdToText = (id: AnyId): string => `${id.assemblyId}${separator}${id.id}`;
+export const anyIdToText = (anyId: AnyId): string => `${anyId.assemblyId}${separator}${anyId.id}`;
 
 export const numbersToAnyId = (assemblyValue: number, idValue: number): AnyId => {
   const id = castAnyId(idValue);

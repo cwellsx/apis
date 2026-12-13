@@ -1,6 +1,6 @@
 export * as IdAny from "./idAny";
+export { nullId, zero } from "./idCast";
 export * as IdTest from "./idTest";
-export { nullId } from "./idCast";
 export { anyIdToText, numbersToAnyId, textToAnyId } from "./idText";
 export type * as Id from "./idTypes";
 export type { KeyedRecord } from "./mapRecords";

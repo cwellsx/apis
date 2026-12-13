@@ -306,6 +306,36 @@ export class SqlTable<T extends object> {
       return rows.map(fromSql);
     };
 
+    // the parameters are all positional, because better-sqlite3 binds a statement's named parameters or its anonymous
+    // ones and never both: whereKeysOrNull builds named ones, so it cannot be reused here. The statement is prepared
+    // per call rather than through prepare, for the reason selectWhereIn does the same -- a statement per list length
+    // would grow the cache without bound
+    this.deleteWhereIn = db.transaction((where: Partial<T>, key: keyof T, values: readonly unknown[]) => {
+      if (values.length === 0) return; // `IN ()` is not valid SQL
+
+      const clauses: string[] = [];
+      const params: unknown[] = [];
+
+      const whereKeys = Object.keys(where);
+      whereKeys.sort();
+
+      for (const whereKey of whereKeys) {
+        const value = where[whereKey as keyof T];
+        if (value === undefined || value === null) {
+          clauses.push(`"${whereKey}" IS NULL`);
+        } else {
+          clauses.push(`"${whereKey}" = ?`);
+          params.push(value);
+        }
+      }
+
+      const placeholders = values.map(() => "?").join(",");
+      clauses.push(`"${String(key)}" IN (${placeholders})`);
+
+      const statement = db.prepare(`DELETE FROM "${tableName}" WHERE ${clauses.join(" AND ")}`);
+      statement.run(...params, ...values);
+    });
+
     this.join = <U extends object>(
       other: SqlTable<U>,
       foreignKey: keyof U & string,
@@ -343,6 +373,8 @@ export class SqlTable<T extends object> {
   selectWhere: (where: Partial<T>) => T[];
   selectOne: (where: Partial<T>) => T | undefined;
   selectWhereIn: <K extends keyof T>(key: K | K[], values: readonly NonNullable<T[K]>[]) => T[];
+  // delete the rows whose key columns equal those in `where` and whose `key` is one of `values`
+  deleteWhereIn: <K extends keyof T>(where: Partial<T>, key: K, values: readonly NonNullable<T[K]>[]) => void;
   // don't use selectCustom with big numbers
   selectCustom: (distinct: boolean, custom: string, where?: object) => T[];
   selectCustomSpecific: (u: Partial<T>, distinct: boolean, custom: string, where?: object) => Partial<T>[];
