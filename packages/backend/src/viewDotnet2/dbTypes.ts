@@ -29,6 +29,28 @@ export type DbItem = IdAny.AnyId & { label: string; type: AnyDotnetType; parent:
 
 export type DbItemTree = { roots: DbItem[]; mapItems: Map<string, DbItem> };
 
-export type DbCall = Omit<Sql.Call, "toSpecId">;
-export type DbIntraCall = { fromId: Id.MethodDefId; toId: Id.MethodDefId };
-export type DbCalls = { inter: DbCall[]; intra: Map<Id.AssemblyId, DbIntraCall[]> };
+// An edge is a call, or a use of a type by a call: the two differ in what the far end is -- a method which was called,
+// or a type the call was instantiated with -- and in nothing else, so the far end is the parameter. What it is, is an
+// item of the tree, because an edge is drawn between nodes and a spec is not a node.
+export type DbEdge<TTo extends Id.AnyItemDefId> = {
+  fromAssemblyId: Id.AssemblyId;
+  fromId: Id.MethodDefId;
+  toAssemblyId: Id.AssemblyId;
+  toId: TTo;
+};
+export type DbIntraEdge<TTo extends Id.AnyItemDefId> = { fromId: Id.MethodDefId; toId: TTo };
+export type DbEdges<TTo extends Id.AnyItemDefId> = {
+  inter: DbEdge<TTo>[];
+  intra: Map<Id.AssemblyId, DbIntraEdge<TTo>[]>;
+};
+
+// what a call row says, less the instantiation it was made through, which is an argument rather than an edge
+export type DbCall = DbEdge<Id.MethodDefId>;
+export type DbIntraCall = DbIntraEdge<Id.MethodDefId>;
+export type DbCalls = DbEdges<Id.MethodDefId>;
+
+// A call attributed to a type it was not made to: the type the callee was instantiated with, which a call to a generic
+// method is also a use of. The caller is a method, as it is for a call, so both ends roll up the same way.
+export type DbArg = DbEdge<Id.TypeDefId>;
+export type DbIntraArg = DbIntraEdge<Id.TypeDefId>;
+export type DbArgs = DbEdges<Id.TypeDefId>;

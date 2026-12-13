@@ -3,6 +3,7 @@ import { AnyLeafType, AnyNodeType, Node, NodeId, nodeIdToText, NodeState, NodeTy
 import { textToAnyId, type Id, type IdAny, type Sql, type ViewType } from "../sqlDotnet2";
 import { GraphNodes, ViewState } from "../types";
 import { assert, getOrThrow } from "../utils";
+import { createDbArgs } from "./createDbArgs";
 import { createDbAssemblies } from "./createDbAssemblies";
 import { createDbCalls } from "./createDbCalls";
 import { createDbItemTree } from "./createDbItemTree";
@@ -21,6 +22,7 @@ export const createDotnetViewState = (
   const dbItemTree = createDbItemTree(tables.groups.selectAll(), dbAssemblies, options);
   const dbViewState = createDbViewState(tables, viewId);
   const dbCalls = createDbCalls(tables);
+  const dbArgs = createDbArgs(tables);
 
   const itemStates = createItemStates(tables, dbItemTree, dbViewState, viewId);
 
@@ -35,7 +37,7 @@ export const createDotnetViewState = (
 
   const getGraphNodes = (): GraphNodes => {
     const nodes = getNodes(dbItemTree, itemStates);
-    const edges = getEdges(dbItemTree, dbCalls, nodes);
+    const edges = getEdges(dbItemTree, dbCalls, nodes, dbArgs);
     const { roots, allNodes } = nodes;
     const graphNodes: GraphNodes = {
       imageData: { roots, edges },

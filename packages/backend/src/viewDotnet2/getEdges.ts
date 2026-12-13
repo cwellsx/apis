@@ -3,25 +3,11 @@ import { isParent, nodeIdToText } from "../contracts-ui";
 import { anyIdToText, Id, IdAny } from "../sqlDotnet2";
 import { nodeIdsToEdgeId, nodeIdTextToEdgeIdText } from "../types";
 import { assert, getOrThrow, isDefined } from "../utils";
-import type { DbCalls, DbIntraCall, DbItem, DbItemTree } from "./dbTypes";
+import type { DbArgs, DbCalls, DbEdges, DbItem, DbItemTree } from "./dbTypes";
 import type { Nodes } from "./getNodes";
 
-export const getEdges = (dbItemTree: DbItemTree, allDbCalls: DbCalls, nodes: Nodes): EdgeId[] => {
+export const getEdges = (dbItemTree: DbItemTree, allDbCalls: DbCalls, nodes: Nodes, allDbArgs: DbArgs): EdgeId[] => {
   const { assemblies, allNodes } = nodes;
-
-  const visibleDbCalls: DbCalls = {
-    // show inter-assembly calls if both assemblies are visible-or-mixed
-    inter: allDbCalls.inter.filter(
-      (dbCall) => assemblies.has(dbCall.fromAssemblyId) && assemblies.has(dbCall.toAssemblyId)
-    ),
-    // show intra-assembly calls if its assembly is visible-or-mixed and is expanded
-    intra: new Map<Id.AssemblyId, DbIntraCall[]>(
-      [...allDbCalls.intra.entries()].filter((it) => {
-        const assembly = assemblies.get(it[0]);
-        return assembly ? isParent(assembly) : false;
-      })
-    ),
-  };
 
   // map of unexpanded assemblies as a short-cut
   const unexpanded: Map<Id.AssemblyId, Node> = new Map<Id.AssemblyId, Node>(
@@ -33,15 +19,18 @@ export const getEdges = (dbItemTree: DbItemTree, allDbCalls: DbCalls, nodes: Nod
 
   const getItem = (anyId: IdAny.AnyId): DbItem => getOrThrow(dbItemTree.mapItems, anyIdToText(anyId));
 
-  const findNode = (methodId: IdAny.ItemDefId): Node => {
+  // The nearest drawn node at or above an item, whatever the item is: a method which was called, or a type a call was
+  // instantiated with. The walk up its parents is the same question either way, which is what lets the two share the
+  // edge loops below
+  const findNode = (itemId: IdAny.ItemDefId): Node => {
     // if assembly is not expanded
-    const assembly = unexpanded.get(methodId.assemblyId);
+    const assembly = unexpanded.get(itemId.assemblyId);
     if (assembly) return assembly;
-    // if method is in the tree
-    const method = getNode(methodId);
-    if (method) return method;
+    // if the item is in the tree
+    const itemNode = getNode(itemId);
+    if (itemNode) return itemNode;
     // search items until we find a Node
-    let item = getItem(methodId);
+    let item = getItem(itemId);
     for (;;) {
       const parent = item.parent;
       assert(isDefined(parent));
@@ -69,18 +58,34 @@ export const getEdges = (dbItemTree: DbItemTree, allDbCalls: DbCalls, nodes: Nod
     edges.push(nodeIdsToEdgeId(client.nodeId, server.nodeId));
   };
 
-  visibleDbCalls.inter.forEach((dbCall) =>
-    addEdge(
-      findNode({ assemblyId: dbCall.fromAssemblyId, id: dbCall.fromId }),
-      findNode({ assemblyId: dbCall.toAssemblyId, id: dbCall.toId })
-    )
-  );
+  // A call and an argument are one question with a different far end, so the filters and the loops are written once,
+  // over what the far end is: a method, or a type
+  const addEdges = <TTo extends Id.AnyItemDefId>(allDbEdges: DbEdges<TTo>): void => {
+    // inter-assembly edges, if both assemblies are visible-or-mixed
+    allDbEdges.inter
+      .filter((dbEdge) => assemblies.has(dbEdge.fromAssemblyId) && assemblies.has(dbEdge.toAssemblyId))
+      .forEach((dbEdge) =>
+        addEdge(
+          findNode({ assemblyId: dbEdge.fromAssemblyId, id: dbEdge.fromId }),
+          findNode({ assemblyId: dbEdge.toAssemblyId, id: dbEdge.toId })
+        )
+      );
 
-  [...visibleDbCalls.intra].forEach(([assemblyId, dbIntraCalls]) => {
-    dbIntraCalls.forEach((dbIntraCall) =>
-      addEdge(findNode({ assemblyId, id: dbIntraCall.fromId }), findNode({ assemblyId, id: dbIntraCall.toId }))
-    );
-  });
+    // intra-assembly edges, if their assembly is visible-or-mixed and is expanded
+    [...allDbEdges.intra.entries()]
+      .filter(([assemblyId]) => {
+        const assembly = assemblies.get(assemblyId);
+        return assembly ? isParent(assembly) : false;
+      })
+      .forEach(([assemblyId, dbIntraEdges]) =>
+        dbIntraEdges.forEach((dbIntraEdge) =>
+          addEdge(findNode({ assemblyId, id: dbIntraEdge.fromId }), findNode({ assemblyId, id: dbIntraEdge.toId }))
+        )
+      );
+  };
+
+  addEdges(allDbCalls);
+  addEdges(allDbArgs);
 
   return edges;
 };

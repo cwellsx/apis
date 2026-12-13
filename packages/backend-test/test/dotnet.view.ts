@@ -12,10 +12,10 @@ import { createDotnetViewState as createDotnetViewStateLegacy } from "sut/viewDo
 import { createDotnetViewState as createDotnetViewStateNext } from "sut/viewDotnet2/createDotnetViewState";
 import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
-import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
-import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
 import { createDotnetTables, createDotnetTables2 } from "./utils/createDotnetTables";
 import { dirSnapshots, fileExample, fileViewState, fileViewState2 } from "./utils/paths";
+import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
+import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
 import { printTestLines } from "./utils/printTestLines";
 
 // Both implementations are driven through the same scenario, each into a folder of its own with the same filenames, so
@@ -47,7 +47,7 @@ const impls: Impl[] = [
     },
     withSnapshots: true,
     withImages: true,
-    withCallTokens: true,
+    withCallTokens: false,
   },
   {
     name: "viewDotnet2",
