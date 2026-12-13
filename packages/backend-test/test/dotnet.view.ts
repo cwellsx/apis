@@ -1,21 +1,67 @@
 import { assert, log } from "backend-api";
+import type { DotnetOptions } from "backend-config";
 import * as fs from "fs";
 import * as path from "path";
 import { AnyNodeType, Node, NodeType, RootNodeType } from "sut/contracts-ui";
 import { createImage } from "sut/image/renderImage";
 import { Sql, ViewType } from "sut/sqlDotnet";
+import type { Tables as Tables2 } from "sut/sqlDotnet2/schema";
 import type { GraphNodes, ViewState } from "sut/types";
 import { stringify } from "sut/utils";
-import { createDotnetViewState } from "sut/viewDotnet";
+import { createDotnetViewState as createDotnetViewStateLegacy } from "sut/viewDotnet";
+import { createDotnetViewState as createDotnetViewStateNext } from "sut/viewDotnet2/createDotnetViewState";
 import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
 import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
 import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
-import { createDotnetTables } from "./utils/createDotnetTables";
-import { dirSnapshots, fileExample, fileViewState } from "./utils/paths";
+import { createDotnetTables, createDotnetTables2 } from "./utils/createDotnetTables";
+import { dirSnapshots, fileExample, fileViewState, fileViewState2 } from "./utils/paths";
 import { printTestLines } from "./utils/printTestLines";
 
-const printLines = (filename: string, printed: string[]) => printTestLines(fileViewState, filename, printed);
+// Both implementations are driven through the same scenario, each into a folder of its own with the same filenames, so
+// that the two folders can be compared file for file: viewState is the implementation which is still the shipped one
+// and viewState2 the reimplementation.
+type Impl = {
+  name: string;
+  fileViewState: (filename: string) => string;
+  createViewState: (viewType: ViewType, options: DotnetOptions) => ViewState;
+  // the snapshots are the pinned oracle and the example files are versioned: both stay the shipped implementation's
+  withSnapshots: boolean;
+  // an image costs a graphviz run per step, and the text files are what the two implementations are compared by
+  withImages: boolean;
+  // a call's token line holds node ids, which the two implementations format differently
+  withCallTokens: boolean;
+};
+
+let tables: Sql.Tables;
+let tables2: Tables2;
+
+const impls: Impl[] = [
+  {
+    name: "viewDotnet",
+    fileViewState,
+    createViewState: (viewType, options) => {
+      const view = tables.views.selectOne({ viewType });
+      assert(!!view);
+      return createDotnetViewStateLegacy(tables, view.viewType, view.id, options);
+    },
+    withSnapshots: true,
+    withImages: true,
+    withCallTokens: true,
+  },
+  {
+    name: "viewDotnet2",
+    fileViewState: fileViewState2,
+    createViewState: (viewType, options) => {
+      const view = tables2.views.selectOne({ viewType });
+      assert(!!view);
+      return createDotnetViewStateNext(tables2, view.viewType, view.id, options);
+    },
+    withSnapshots: false,
+    withImages: false,
+    withCallTokens: false,
+  },
+];
 
 // the snapshot of a step: its tree and calls are always copied into the version-controlled snapshots folder, and
 // the popups the call asked for are rendered to text into the same folder -- see SNAPSHOTS.md
@@ -27,14 +73,14 @@ const printSnapshot = (snapshot: SnapshotOptions, filenameRoot: string, graphNod
     )
   );
   if (snapshot.edges?.length) {
-    printLines(`${filenameRoot}.edgePopups.txt`, printEdgePopups(graphNodes, snapshot.edges));
+    printTestLines(fileViewState, `${filenameRoot}.edgePopups.txt`, printEdgePopups(graphNodes, snapshot.edges));
     fs.copyFileSync(
       fileViewState(`${filenameRoot}.edgePopups.txt`),
       path.join(dirSnapshots, `${filenameRoot}.edgePopups.txt`)
     );
   }
   if (snapshot.nodes?.length) {
-    printLines(`${filenameRoot}.nodePopups.txt`, printNodePopups(graphNodes, snapshot.nodes));
+    printTestLines(fileViewState, `${filenameRoot}.nodePopups.txt`, printNodePopups(graphNodes, snapshot.nodes));
     fs.copyFileSync(
       fileViewState(`${filenameRoot}.nodePopups.txt`),
       path.join(dirSnapshots, `${filenameRoot}.nodePopups.txt`)
@@ -76,14 +122,14 @@ const getForestNode = (
 describe("testViewStates", function () {
   this.timeout(60000);
 
-  let tables: Sql.Tables;
-
   before(async function () {
     tables = await createDotnetTables(false); // runs once
+    tables2 = await createDotnetTables2(false); // runs once
   });
 
   after(function () {
     tables.close();
+    tables2.close();
   });
 
   // The vanilla run is the one the example files in the repository are copied from, so it is pinned to the option
@@ -94,109 +140,116 @@ describe("testViewStates", function () {
     { name: "-clustered", clusterNamespaces: true },
   ];
 
-  const viewTypes: ViewType[] = ["calls"];
-  for (const viewType of viewTypes) {
-    //continue;
-    for (const variant of variants) {
-      describe(`viewType: ${viewType}${variant.name}`, function () {
-        let viewState: ViewState;
-        //let forest: Forest;
-        let suffix = 0;
+  for (const impl of impls) {
+    describe(impl.name, function () {
+      const viewTypes: ViewType[] = ["calls"];
+      for (const viewType of viewTypes) {
+        //continue;
+        for (const variant of variants) {
+          describe(`viewType: ${viewType}${variant.name}`, function () {
+            let viewState: ViewState;
+            //let forest: Forest;
+            let suffix = 0;
 
-        before(function () {
-          // safe: runs after tables is assigned
-          const view = tables.views.selectOne({ viewType });
-          assert(!!view);
-          viewState = createDotnetViewState(tables, view.viewType, view.id, {
-            clusterNamespaces: variant.clusterNamespaces,
-            // the clustered run clusters both, so that one baseline covers both options
-            clusterTypes: variant.clusterNamespaces,
+            before(function () {
+              viewState = impl.createViewState(viewType, {
+                clusterNamespaces: variant.clusterNamespaces,
+                // the clustered run clusters both, so that one baseline covers both options
+                clusterTypes: variant.clusterNamespaces,
+              });
+              viewState.resetNodeStates();
+              //forest = viewState.getGraphNodes().forest;
+            });
+
+            const printViewState = async (snapshot?: SnapshotOptions) => {
+              const graphNodes = viewState.getGraphNodes();
+              const filenameRoot = `${viewType}${variant.name}-${suffix++}`;
+              printTestLines(impl.fileViewState, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
+              printTestLines(
+                impl.fileViewState,
+                `${filenameRoot}.calls.txt`,
+                printVisibleCalls(graphNodes, impl.withCallTokens)
+              );
+
+              if (snapshot && impl.withSnapshots) printSnapshot(snapshot, filenameRoot, graphNodes);
+
+              assert(graphNodes.imageData.edges.length != 0);
+
+              if (impl.withImages) {
+                const result = await createImage(graphNodes.imageData, false);
+                assert(typeof result === "object");
+
+                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.svg`), result.svg);
+                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.dot`), result.dotText);
+                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.map`), result.mapXml);
+                fs.writeFileSync(impl.fileViewState(`${filenameRoot}.json`), stringify(graphNodes.imageData));
+
+                log(`${filenameRoot}.svg`);
+              }
+
+              if (impl.withSnapshots && filenameRoot === `${viewType}-0`) copyExample(viewType);
+            };
+
+            it("initial state", async function () {
+              await printViewState();
+            });
+
+            it("expand Core node", async function () {
+              const [graphNodes, node] = getForestNode(viewState, "Core", getRootNodeType(viewType));
+              assert(!!node);
+              viewState.setNodeState(node.nodeId, node.type, { isExpanded: true }, graphNodes);
+              await printViewState();
+              // close it again before the next test, because it's expensive to show so many
+              // viewState.setNodeState(node.nodeId, node.type, { isExpanded: false, isHidden: false });
+            });
+
+            it("export .NET Framework node", async function () {
+              const [graphNodes, node] = getForestNode(viewState, ".NET Framework", NodeType.Group);
+              assert(!!node);
+              viewState.setNodeState(node.nodeId, node.type, { isExpanded: true }, graphNodes);
+              await printViewState();
+            });
+
+            it("collapse Microsoft nodes", async function () {
+              const [graphNodes, node] = getForestNode(viewState, "Microsoft", NodeType.Group);
+              assert(!!node);
+              viewState.setNodeState(node.nodeId, node.type, { isExpanded: false }, graphNodes);
+              await printViewState();
+            });
+
+            it("hide System.Collections node", async function () {
+              const [graphNodes, node] = getForestNode(viewState, "System.Collections", NodeType.Group);
+              assert(!!node);
+              viewState.setNodeState(node.nodeId, node.type, { isHidden: true }, graphNodes);
+              await printViewState();
+            });
+
+            it("expand Core namespace", async function () {
+              // choose a type which exists in the Core assembly and in the Core namespace
+              const [graphNodes, node] = getForestNode(viewState, "Core", NodeType.Namespace);
+              assert(!!node);
+              viewState.setNodeState(node.nodeId, node.type, { isExpanded: true, isHidden: false }, graphNodes);
+              await printViewState();
+            });
+
+            it("expand Program node", async function () {
+              // choose a type which exists in the Core assembly and in the Core namespace
+              const [graphNodes, node] = getForestNode(viewState, "Program", NodeType.Type);
+              assert(!!node);
+              viewState.setNodeState(node.nodeId, node.type, { isExpanded: true, isHidden: false }, graphNodes);
+              await printViewState({
+                edges: [{ clientLabel: "Core.Application", serverLabel: "Core.Cecil" }],
+                nodes: [
+                  { label: "Core.Application", type: NodeType.Namespace },
+                  { label: "Assertions", type: NodeType.Type },
+                  { label: "Program", type: NodeType.Type },
+                  { label: "WriteJsonToFiles", type: NodeType.Method },
+                ],
+              });
+            });
           });
-          viewState.resetNodeStates();
-          //forest = viewState.getGraphNodes().forest;
-        });
-
-        const printViewState = async (snapshot?: SnapshotOptions) => {
-          const graphNodes = viewState.getGraphNodes();
-          const filenameRoot = `${viewType}${variant.name}-${suffix++}`;
-          printLines(`${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
-          printLines(`${filenameRoot}.calls.txt`, printVisibleCalls(graphNodes));
-
-          if (snapshot) printSnapshot(snapshot, filenameRoot, graphNodes);
-
-          assert(graphNodes.imageData.edges.length != 0);
-
-          const result = await createImage(graphNodes.imageData, false);
-          assert(typeof result === "object");
-
-          fs.writeFileSync(fileViewState(`${filenameRoot}.svg`), result.svg);
-          fs.writeFileSync(fileViewState(`${filenameRoot}.dot`), result.dotText);
-          fs.writeFileSync(fileViewState(`${filenameRoot}.map`), result.mapXml);
-          fs.writeFileSync(fileViewState(`${filenameRoot}.json`), stringify(graphNodes.imageData));
-
-          log(`${filenameRoot}.svg`);
-
-          if (filenameRoot === `${viewType}-0`) copyExample(viewType);
-        };
-
-        it("initial state", async function () {
-          await printViewState();
-        });
-
-        it("expand Core node", async function () {
-          const [graphNodes, node] = getForestNode(viewState, "Core", getRootNodeType(viewType));
-          assert(!!node);
-          viewState.setNodeState(node.nodeId, node.type, { isExpanded: true }, graphNodes);
-          await printViewState();
-          // close it again before the next test, because it's expensive to show so many
-          // viewState.setNodeState(node.nodeId, node.type, { isExpanded: false, isHidden: false });
-        });
-
-        it("export .NET Framework node", async function () {
-          const [graphNodes, node] = getForestNode(viewState, ".NET Framework", NodeType.Group);
-          assert(!!node);
-          viewState.setNodeState(node.nodeId, node.type, { isExpanded: true }, graphNodes);
-          await printViewState();
-        });
-
-        it("collapse Microsoft nodes", async function () {
-          const [graphNodes, node] = getForestNode(viewState, "Microsoft", NodeType.Group);
-          assert(!!node);
-          viewState.setNodeState(node.nodeId, node.type, { isExpanded: false }, graphNodes);
-          await printViewState();
-        });
-
-        it("hide System.Collections node", async function () {
-          const [graphNodes, node] = getForestNode(viewState, "System.Collections", NodeType.Group);
-          assert(!!node);
-          viewState.setNodeState(node.nodeId, node.type, { isHidden: true }, graphNodes);
-          await printViewState();
-        });
-
-        it("expand Core namespace", async function () {
-          // choose a type which exists in the Core assembly and in the Core namespace
-          const [graphNodes, node] = getForestNode(viewState, "Core", NodeType.Namespace);
-          assert(!!node);
-          viewState.setNodeState(node.nodeId, node.type, { isExpanded: true, isHidden: false }, graphNodes);
-          await printViewState();
-        });
-
-        it("expand Program node", async function () {
-          // choose a type which exists in the Core assembly and in the Core namespace
-          const [graphNodes, node] = getForestNode(viewState, "Program", NodeType.Type);
-          assert(!!node);
-          viewState.setNodeState(node.nodeId, node.type, { isExpanded: true, isHidden: false }, graphNodes);
-          await printViewState({
-            edges: [{ clientLabel: "Core.Application", serverLabel: "Core.Cecil" }],
-            nodes: [
-              { label: "Core.Application", type: NodeType.Namespace },
-              { label: "Assertions", type: NodeType.Type },
-              { label: "Program", type: NodeType.Type },
-              { label: "WriteJsonToFiles", type: NodeType.Method },
-            ],
-          });
-        });
-      });
-    }
+        }
+      }
+    });
   }
 });

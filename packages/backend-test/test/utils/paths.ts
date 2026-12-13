@@ -23,6 +23,11 @@ const dirViewState = path.join(dirTestRoot, "viewState");
 pathMkdir(dirViewState);
 export const fileViewState = (filename: string) => path.join(dirViewState, filename);
 
+// the same files written by the reimplementation, so that the two folders can be compared file for file
+const dirViewState2 = path.join(dirTestRoot, "viewState2");
+pathMkdir(dirViewState2);
+export const fileViewState2 = (filename: string) => path.join(dirViewState2, filename);
+
 // db files
 
 export const fileTempDb = path.join(dirAppData, "temp.db");

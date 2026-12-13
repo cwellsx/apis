@@ -1,5 +1,8 @@
 import type { DotnetOptions } from "../contracts-config";
-import type { Id, Sql, ViewType } from "../sqlDotnet2";
+import { AnyLeafType, AnyNodeType, Node, NodeId, nodeIdToText, NodeState, NodeType } from "../contracts-ui";
+import { textToAnyId, type Id, type IdAny, type Sql, type ViewType } from "../sqlDotnet2";
+import { GraphNodes, ViewState } from "../types";
+import { assert, getOrThrow } from "../utils";
 import { createDbAssemblies } from "./createDbAssemblies";
 import { createDbCalls } from "./createDbCalls";
 import { createDbItemTree } from "./createDbItemTree";
@@ -13,13 +16,59 @@ export const createDotnetViewState = (
   viewType: ViewType,
   viewId: Id.ViewId,
   options: DotnetOptions
-): void => {
+): ViewState => {
   const dbAssemblies = createDbAssemblies(tables);
-  // the tree and the states of the view are built but not used yet: the forest and the calls come next
   const dbItemTree = createDbItemTree(tables.groups.selectAll(), dbAssemblies, options);
   const dbViewState = createDbViewState(tables, viewId);
   const dbCalls = createDbCalls(tables);
+
   const itemStates = createItemStates(tables, dbItemTree, dbViewState, viewId);
-  const nodes = getNodes(dbItemTree, itemStates);
-  getEdges(dbItemTree, dbCalls, nodes);
+
+  const getLeafType = (): AnyLeafType => {
+    switch (viewType) {
+      case "calls":
+        return NodeType.Method;
+      case "references":
+        return NodeType.Assembly;
+    }
+  };
+
+  const getGraphNodes = (): GraphNodes => {
+    const nodes = getNodes(dbItemTree, itemStates);
+    const edges = getEdges(dbItemTree, dbCalls, nodes);
+    const { roots, allNodes } = nodes;
+    const graphNodes: GraphNodes = {
+      imageData: { roots, edges },
+      leafType: getLeafType(),
+      getNode: (nodeId: NodeId) => getOrThrow(allNodes, nodeIdToText(nodeId)),
+      findNode: (predicate: (node: Node) => boolean) => [...allNodes.values()].find(predicate),
+    };
+    return graphNodes;
+  };
+
+  const setNodeState = (
+    nodeId: NodeId,
+    nodeType: AnyNodeType,
+    nodeState: NodeState /*, graphNode: GraphNodes*/
+  ): void => {
+    const anyId: IdAny.AnyId = textToAnyId(nodeIdToText(nodeId));
+
+    if ("isExpanded" in nodeState) {
+      const isExpanded = nodeState.isExpanded;
+      itemStates.setIsExpanded(anyId, isExpanded);
+      return;
+    }
+
+    if ("isHidden" in nodeState) {
+      const isVisible = !nodeState.isHidden;
+      itemStates.setIsVisible(anyId, isVisible);
+      return;
+    }
+
+    assert(false);
+  };
+
+  const resetNodeStates = (): void => itemStates.reset();
+
+  return { getGraphNodes, setNodeState, resetNodeStates };
 };

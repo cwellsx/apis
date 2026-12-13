@@ -26,7 +26,7 @@ const getEndpointName = (node: Node): string => {
 // every call drawn on the graph, as lines: each call is a pair of endpoint names, with the pair of endpoint
 // tokens -- the node ids -- on the line below, in parentheses. Sorted by name, so that the order is part of the
 // output and the token line stays with its names.
-export const printVisibleCalls = (graphNodes: GraphNodes): string[] => {
+export const printVisibleCalls = (graphNodes: GraphNodes, includeTokens = true): string[] => {
   const rows = graphNodes.imageData.edges.map((edge) => {
     const { clientId, serverId } = edgeIdToNodeIdText(edge);
     const client = graphNodes.getNode(textToNodeId(clientId));
@@ -36,7 +36,11 @@ export const printVisibleCalls = (graphNodes: GraphNodes): string[] => {
       tokenLine: `(${clientId} ${serverId})`,
     };
   });
-  return rows
-    .sort((x, y) => compareOrdinal(x.nameLine, y.nameLine) || compareOrdinal(x.tokenLine, y.tokenLine))
-    .flatMap((row) => [row.nameLine, row.tokenLine]);
+  const sorted = rows.sort(
+    (x, y) => compareOrdinal(x.nameLine, y.nameLine) || compareOrdinal(x.tokenLine, y.tokenLine)
+  );
+
+  // the tokens are the node ids, which the two implementations format differently, so a comparison of their output is
+  // of the names alone
+  return includeTokens ? sorted.flatMap((row) => [row.nameLine, row.tokenLine]) : sorted.map((row) => row.nameLine);
 };
