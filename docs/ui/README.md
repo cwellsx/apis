@@ -11,10 +11,11 @@ in [MORE/](../MORE).
 Most of what is described here is not implemented yet. Each section says what already exists and what has
 to change to make it so.
 
-| Document                       | Contents                                                     |
-| ------------------------------ | ------------------------------------------------------------ |
-| [GESTURES.md](./GESTURES.md)   | Every gesture, on every surface, and the result it produces. |
-| [INSPECTOR.md](./INSPECTOR.md) | The deferred details pane, and what details exist per node.  |
+| Document                                 | Contents                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| [GESTURES.md](./GESTURES.md)             | Every gesture, on every surface, and the result it produces.                  |
+| [INSPECTOR.md](./INSPECTOR.md)           | The deferred details pane, and what details exist per node.                   |
+| [TYPE-ARGUMENTS.md](./TYPE-ARGUMENTS.md) | A view setting: whether a call also draws the types it was instantiated with. |
 
 ## Example files
 

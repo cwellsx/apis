@@ -1,10 +1,10 @@
 import { DataSource } from "../contracts-app";
 import type { All } from "../contracts-dotnet";
 import { isAll } from "../contracts-dotnet";
-import type { Sql } from "../sqlDotnet";
-import { openSql } from "../sqlDotnet";
-import { assert, existsSync, jsonParse, log, readJsonT, whenFile, writeFileSync } from "../utils";
 import * as dotnetApi from "../dotnetFetch";
+import type { Sql } from "../sqlDotnet2";
+import { openSql } from "../sqlDotnet2";
+import { assert, existsSync, jsonParse, log, readJsonT, whenFile, writeFileSync } from "../utils";
 
 const getAllFromCoreExe = async (dataSource: DataSource) => {
   const json = await dotnetApi.getJson(dataSource.path);
@@ -13,10 +13,7 @@ const getAllFromCoreExe = async (dataSource: DataSource) => {
 
 const getAllFromCoreJson = async (dataSource: DataSource) => await readJsonT(dataSource.path, isAll);
 
-const onType = async (
-  dataSource: DataSource,
-  jsonFilename: string
-): Promise<{ when: string; all: All }> => {
+const onType = async (dataSource: DataSource, jsonFilename: string): Promise<{ when: string; all: All }> => {
   switch (dataSource.type) {
     case "loadedAssemblies": {
       const when = await dotnetApi.getWhen(dataSource.path);
