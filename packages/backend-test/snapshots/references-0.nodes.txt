@@ -1,0 +1,12 @@
+x g Core
+  ├─x a Core
+  └─x a Core.Test
+x a ElectronCgi.DotNet
+x a ICSharpCode.Decompiler
+x a Mono.Cecil
+x a Newtonsoft.Json
+x g Serilog
+  ├─x a Serilog
+  └─x a Serilog.Sinks.File
+x a YamlDotNet
+. g .NET Framework

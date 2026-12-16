@@ -11,7 +11,8 @@ Delete this file when the last step is done.
 - The app runs on it -- initial graph, `Core` expanded, edge popups correct -- and the references view has been added and agrees with
   the old one on the default state.
 - `sqlDotnet` is imported only by `viewDotnet`, and `viewDotnet` only by `test/dotnet.view.ts`, so the old pipeline is a closed island.
-- Two items of M5 are still open: the numbers, and what "reachable by a flag" was meant to be.
+- The two items of M5 that were still open are settling: the numbers are dropped (step 2), and "reachable by a flag" is the smaller
+  question left by it.
 
 ## 1. See it
 
@@ -27,25 +28,35 @@ Three things have no automated coverage and are only visible in the app:
 A larger source than the test data, if one is to hand, is worth one run: addition 3's figures (~41 assemblies, ~40k nodes, ~16k drawn
 calls) are the size the tool has to carry.
 
-## 2. Record the numbers
+## 2. The numbers -- dropped
 
-M5's "numbers recorded", and addition 8's whole point: startup, memory after load, click path, and the largest graph the tool can
-render. The old path can be measured beside the new one only until it is deleted, after which the baseline is a `git checkout` -- so
-this is the step which cannot be done later.
+M5's "numbers recorded" and addition 8 were written when the new design was unproven and a regression could still have stopped the
+switch. That case has gone: the switch is justified by correctness -- the old pipeline was wrong -- so no figure would change a
+decision now, and measuring the old path beside the new one is archaeology.
 
-Where they go: a document which outlives this note, not a `wip/` file about to be deleted. Addition 6 asks for the budget to be stated
-where the design is described, which is `BACKEND.md`.
+The measurement would not say much either. The only path either store is written on is the cold one, and that is dominated by
+`Core.exe`, which reflects and decompiles the whole installation before a row is inserted, so the difference between the two schemas
+disappears inside that second. The path a user actually takes is warm, and there it is a fraction of a second on the test data -- a
+figure which cannot improve that, and which a document would quote back for years as though it were a budget.
 
-## 3. The flag
+Two things survive, and neither needs this step:
 
-"Old path reachable by a flag" has no code behind it. Decide between:
+- The claim the design is worth making belongs in `BACKEND.md`, and it is about **rows, not seconds**: the old schema materialised a
+  `calls` row at every level, plus `ancestors` and `parents`, so its size grew with calls times depth; the new one stores one row per
+  method-level call and rolls up in memory.
+- If the load time is ever in question, the number is already on disk without instrumenting anything: `logApi` (`utils/options.ts`)
+  writes a file per API call named with its millisecond timestamp, so the gap between two calls can be read off the filenames.
 
-- **Add one** -- the smallest is an environment variable read in `createSqlDotnet`, which is also what would let the numbers in step 2
-  be measured without editing code.
-- **Strike it** -- and record in the milestone that the rollback is `git revert` of the switch commit.
+## 3. The flag -- strike it
 
-Either way the flag cannot outlive step 5: keeping `sqlDotnet` reachable and deleting `sqlDotnet` are the same decision, so the flag is
-a tool for step 2 rather than a feature.
+"Old path reachable by a flag" has no code behind it. It was worth one only while the numbers in step 2 were to be measured in the app,
+and with that step dropped it has no motive left: the comparison already ran, the app has already been seen on the new path (step 1),
+and the rollback for anything found later is `git revert` of the switch commit, which is one commit and no code.
+
+The flag also cannot outlive step 5 -- keeping `sqlDotnet` reachable and deleting `sqlDotnet` are the same decision -- so it would be
+written, used once, and deleted within the same milestone.
+
+Record that in the M5 milestone of [`REIMPLEMENTATION.md`](./REIMPLEMENTATION.md) rather than leaving the item looking unfulfilled.
 
 ## 4. Close the oracle
 

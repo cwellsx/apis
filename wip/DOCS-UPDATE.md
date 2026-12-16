@@ -31,6 +31,16 @@ Almost every "wrong now" item below is that difference seen from a different doc
   has gone, the .NET view reading its own pair of folders.
 - Both mermaid diagrams name `sqlDotnet` and `viewDotnet`. They need the live folders, and M6 changes the labels once more.
 - The rest -- presenter, image, orchestration, `dotnetFetch`, the support folders, the four dependency bullets -- is still true.
+- One sentence worth **adding** where the design is described, because the note which argues it (`wip/M6-DELETION.md`, step 2) is going:
+  the design saves **rows, not seconds**. The old schema materialised a `calls` row at every level, plus `ancestors` and `parents`, so
+  its size grew with calls times depth; the new one stores a row per method-level call and rolls up in memory. That is the claim to
+  make, and the load time is not worth quoting -- it is dominated by `Core.exe`, and `logApi` writes a file per API call named with its
+  millisecond timestamp if the figure is ever wanted.
+- Memory is the other half of that, and it is where the design trades one cost for another: the view state keeps the whole call list in
+  memory while the view is selected (`createDbCalls`, with `createDbArgs` beside it), where the old one queried per render, twice per
+  click. Again no figure, but the way to look is worth one line -- `process.memoryUsage()` in the main process after `global.gc()`, before
+  and after opening a source, and two heap snapshots compared in the inspector to see which array holds it. The one number which would
+  stay valid is MB per 10k nodes: the same on any machine, and it predicts the real installation.
 
 ## architecture/DATA-MODEL.md -- wrong now: the aggregation chapter is history
 

@@ -61,6 +61,8 @@ How to format the tooltip:
 
 ## Chores
 
+- Don't call getAllFromCoreJson except when writing to SQL
+
 ## Near term
 
 - Implement and test the appOptions round-trip -- font size and zoom
