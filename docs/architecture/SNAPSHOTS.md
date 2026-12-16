@@ -37,7 +37,7 @@ input folder (`packages/backend-test/custom`), which is not version-controlled.
 
 The folder is checked for whichever steps ask for it: the popup step of the calls view (`printViewState({ edges, nodes })`) in both variants, and the references view's initial state.
 A step's `*.nodes.txt` (the tree) and `*.calls.txt` (the visible calls) are pinned, and so are the `*.edgePopups.txt` and `*.nodePopups.txt` it asked for (the rendered popups), but not its `.json`, `.map`, `.dot` or `.svg`.
-The run writes its own copy of each of those into `generated.dotnet/viewState2`, and the comparison is per file, so a failure names the file and the first line which differs.
+The run writes its own copy of each of those into `generated.dotnet/viewState`, and the comparison is per file, so a failure names the file and the first line which differs.
 The calls text holds the tokens as well as the names -- the pair of node ids on the line below each call -- so a change in how an id is written changes every pinned `.calls.txt`, which is what made the last re-pin a large diff.
 Using the folder is described under [How to use](#how-to-use).
 

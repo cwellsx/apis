@@ -13,7 +13,7 @@ import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
 import { createDotnetTables2 } from "./utils/createDotnetTables";
 import { fileRead, fileWrite, pathExists } from "./utils/file";
-import { dirSnapshots, fileExample, outputViewState2 } from "./utils/paths";
+import { dirSnapshots, fileExample, outputViewState } from "./utils/paths";
 import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
 import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
 import { printTestLines } from "./utils/printTestLines";
@@ -82,7 +82,7 @@ const copyExample = (viewType: ViewType): void => {
   const from = `${viewType}-0`;
   const extensions = ["dot", "svg", "nodes.txt"];
   extensions.forEach((extension) =>
-    fs.copyFileSync(outputViewState2.file(`${from}.${extension}`), fileExample(`example-${viewType}.${extension}`))
+    fs.copyFileSync(outputViewState.file(`${from}.${extension}`), fileExample(`example-${viewType}.${extension}`))
   );
 };
 
@@ -118,7 +118,7 @@ describe("testViewStates", function () {
     tables = await createDotnetTables2(false); // runs once
     // A run of the scenario is the only source of its folder's files. Emptying it first is what makes that true even when a step is
     // renamed or removed: otherwise the earlier run's files sit beside the new ones and read as output
-    outputViewState2.reset();
+    outputViewState.reset();
   });
 
   after(function () {
@@ -133,7 +133,7 @@ describe("testViewStates", function () {
     { name: "-clustered", clusterNamespaces: true },
   ];
 
-  describe(outputViewState2.name, function () {
+  describe(outputViewState.name, function () {
     const viewTypes: ViewType[] = ["calls"];
     for (const viewType of viewTypes) {
       //continue;
@@ -155,7 +155,7 @@ describe("testViewStates", function () {
           // are what the step is looked at by, and the pinned files are what it is checked by, so there is no flag left to switch any of
           // them off
           const printViewState = async (snapshot?: SnapshotOptions) => {
-            const { file } = outputViewState2;
+            const { file } = outputViewState;
             const graphNodes = viewState.getGraphNodes();
             const filenameRoot = `${viewType}${variant.name}-${suffix++}`;
             printTestLines(file, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
@@ -267,7 +267,7 @@ describe("testViewStates", function () {
       });
 
       it("initial state", function () {
-        const { file } = outputViewState2;
+        const { file } = outputViewState;
         const graphNodes = viewState.getGraphNodes();
         const filenameRoot = `references-${suffix++}`;
         printTestLines(file, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
