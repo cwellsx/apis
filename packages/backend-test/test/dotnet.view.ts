@@ -12,6 +12,7 @@ import { createDotnetViewState } from "sut/viewDotnet2/createDotnetViewState";
 import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
 import { createDotnetTables2 } from "./utils/createDotnetTables";
+import { fileRead, fileWrite, pathExists } from "./utils/file";
 import { dirSnapshots, fileExample, outputViewState2 } from "./utils/paths";
 import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
 import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
@@ -44,10 +45,32 @@ const getSnapshotFilenames = (filenameRoot: string, snapshot?: SnapshotOptions):
   return extensions.map((extension) => `${filenameRoot}.${extension}`);
 };
 
-// The one place which writes the version-controlled folder rather than reading it: this is what has to become a comparison for the
-// pinned files to be the regression check SNAPSHOTS.md says they are
-const copySnapshots = (fileViewState: (filename: string) => string, filenames: string[]): void =>
-  filenames.forEach((filename) => fs.copyFileSync(fileViewState(filename), path.join(dirSnapshots, filename)));
+// The pinned files are the regression check: the run writes its own copy of a step's files, and each is compared with the copy in the
+// version-controlled folder, which fails naming the file and the first line which differs. A pinned file which is not there is written
+// instead of compared -- that is how a new step is pinned, and how one is re-pinned after a change which was meant: delete the file and
+// run. The comparison is of the text, which is safe because these files are checked out as LF (.gitattributes) and written as LF here.
+// See SNAPSHOTS.md.
+const getSnapshotDifference = (filename: string, pinned: string, printed: string): string => {
+  const expected = pinned.split("\n");
+  const actual = printed.split("\n");
+  const index = expected.findIndex((line, lineIndex) => line !== actual[lineIndex]);
+  const lineNumber = index == -1 ? Math.min(expected.length, actual.length) + 1 : index + 1;
+  const getLine = (lines: string[]) => (lineNumber <= lines.length ? lines[lineNumber - 1] : "nothing, the file ends");
+  return `snapshot ${filename} differs at line ${lineNumber}:\n  pinned:  ${getLine(expected)}\n  printed: ${getLine(actual)}`;
+};
+
+const checkSnapshots = (fileViewState: (filename: string) => string, filenames: string[]): void =>
+  filenames.forEach((filename) => {
+    const printed = fileRead(fileViewState(filename));
+    const pinnedFilename = path.join(dirSnapshots, filename);
+    if (!pathExists(pinnedFilename)) {
+      fileWrite(pinnedFilename, printed);
+      log(`pinned ${filename}`);
+      return;
+    }
+    const pinned = fileRead(pinnedFilename);
+    assert(printed === pinned, getSnapshotDifference(filename, pinned, printed));
+  });
 
 // which popups to render to text when snapshotting: edges and nodes of the graph, by their labels
 type SnapshotOptions = { edges?: RequestedEdge[]; nodes?: RequestedNode[] };
@@ -128,8 +151,9 @@ describe("testViewStates", function () {
             viewState.resetNodeStates();
           });
 
-          // The popups, the image and the pinned copy are written for every step which asks for a snapshot: they are what the step
-          // is compared by, so there is no flag left to switch any of them off
+          // The popups, the image and the pinned files are written for every step which asks for a snapshot: the popups and the image
+          // are what the step is looked at by, and the pinned files are what it is checked by, so there is no flag left to switch any of
+          // them off
           const printViewState = async (snapshot?: SnapshotOptions) => {
             const { file } = outputViewState2;
             const graphNodes = viewState.getGraphNodes();
@@ -139,7 +163,7 @@ describe("testViewStates", function () {
 
             if (snapshot) {
               printPopups(file, snapshot, filenameRoot, graphNodes);
-              copySnapshots(file, getSnapshotFilenames(filenameRoot, snapshot));
+              checkSnapshots(file, getSnapshotFilenames(filenameRoot, snapshot));
             }
 
             assert(graphNodes.imageData.edges.length != 0);
@@ -248,8 +272,8 @@ describe("testViewStates", function () {
         const filenameRoot = `references-${suffix++}`;
         printTestLines(file, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
         printTestLines(file, `${filenameRoot}.calls.txt`, printVisibleCalls(graphNodes));
-        // pinned too: the step used to write its files and copy neither, which left this view with no record at all
-        copySnapshots(file, getSnapshotFilenames(filenameRoot));
+        // pinned too, so that this view is not the one with no record: the step used to write its files and compare none
+        checkSnapshots(file, getSnapshotFilenames(filenameRoot));
       });
     });
   });

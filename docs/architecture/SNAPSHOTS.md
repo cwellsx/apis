@@ -7,10 +7,9 @@ discarded.
 
 ### Snapshots
 
-The `snapshots` folder holds a version-controlled copy of the generated data from one test case -- the record of
-what that test case's output should look like, which the tests compare against. Pay attention if it shows up as
-a diff after you make a code change: the change either altered the output deliberately (then the snapshot is
-updated as part of the change) or altered it when it should not have.
+The `snapshots` folder holds a version-controlled copy of the generated data from certain test steps -- the record of what those steps' output should look like, which the run compares against and fails on.
+Pay attention if it shows up as a diff after you make a code change: the change either altered the output deliberately, in which case the pinned file is re-pinned and committed with it, or altered it when it should not have.
+Re-pinning is done by deleting the pinned file: the next run finds it missing, writes it, and logs `pinned <filename>`.
 
 ### Generated
 
@@ -36,11 +35,14 @@ input folder (`packages/backend-test/custom`), which is not version-controlled.
 
 ### `snapshots`
 
-The folder is filled for whichever test cases pass the snapshot object: the last case of `dotnet.view.ts` calls
-`printViewState({ edges, nodes })`. The copy takes only certain file types -- the step's `*.nodes.txt` (the tree),
-`*.calls.txt` (the visible calls), and the requested `*.edgePopups.txt` and `*.nodePopups.txt` (the rendered
-popups) -- not its `.json`, `.map`, `.dot` or `.svg`. Using the folder is described under
-[How to use](#how-to-use).
+The folder is checked for whichever steps ask for it: the popup step of the calls view (`printViewState({ edges, nodes })`) in both variants, and the references view's initial state.
+A step's `*.nodes.txt` (the tree) and `*.calls.txt` (the visible calls) are pinned, and so are the `*.edgePopups.txt` and `*.nodePopups.txt` it asked for (the rendered popups), but not its `.json`, `.map`, `.dot` or `.svg`.
+The run writes its own copy of each of those into `generated.dotnet/viewState2`, and the comparison is per file, so a failure names the file and the first line which differs.
+The calls text holds the tokens as well as the names -- the pair of node ids on the line below each call -- so a change in how an id is written changes every pinned `.calls.txt`, which is what made the last re-pin a large diff.
+Using the folder is described under [How to use](#how-to-use).
+
+A gap in the popup sample: no request reaches a row whose label is an assembly, which needs a group collapsed, and a group which holds BCL assemblies is hidden, so it can be no popup node at all.
+Widening the sample is one more step in the scenario, and it re-pins the files.
 
 ## Generated files
 
