@@ -1,15 +1,23 @@
 # Data model
 
-What the data *is*: the model `Core.exe` produces, and the four properties of it that the rest of the code depends on.
-How it arrives and where it goes is `DATA-FLOW.md`.
+What the data *is*: the model `Core.exe` produces, the properties of it the rest of the code depends on, and the
+roll-up a view is built from. How it arrives and where it goes is `DATA-FLOW.md`.
 
 ## Metadata tokens
 
 The compiler gives every type and method a numeric metadata token, unique within an assembly.
 Together with the assembly name it becomes the key of a row, which is why ids in this codebase look the way they do.
 
-Those ids are branded types -- `TypeId`, `MethodId` and the rest, in `packages/backend/src/id` -- so that an assembly id cannot be passed where a method id is wanted.
+Those ids are branded types -- `TypeId`, `MethodId` and the rest, in [`sqlDotnet/idTypes`](../../packages/backend/src/sqlDotnet/idTypes.ts) -- so that an assembly id cannot be passed where a method id is wanted.
 The same token and assembly name therefore identify a row whatever table it is in, and the code that moves between tables carries the id rather than a string.
+
+### Node ids
+
+A node's id reaches the front end as text, `assemblyId|id`, rather than packed into a single number.
+The packed form would need `bigint` to stay exact, would hide the two parts from anyone reading a log or an image, and would make the shape depend on a bit layout which is internal -- so the readable form is the one the contracts carry.
+An assembly and a group have a text of the same shape, and the two parts are what a query splits when it needs them back.
+
+[`packages/backend/src/id`](../../packages/backend/src/id/) is the other set: the ids of the custom data source, and of a view itself (`ViewId`).
 
 ### Compiler-generated types
 
@@ -25,38 +33,28 @@ Platform assemblies are not reflected or decompiled in full -- only the signatur
 
 A second kind of data source ([`customJson`](../../packages/backend/contracts/customJson.ts)) renders hand- or tool-authored graphs alongside the reflected ones.
 
-## Aggregation
+## Roll-up
 
-Some of the SQL tables simply contain the data from `Core.exe`.
+Every table holds what `Core.exe` emitted, and nothing is summarised on the way in: a call is stored once, as the pair of methods it is between.
 
-But this application displays aggregated and summarized data -- for example, "all calls to an assembly"
-Instead of the application's calculating this aggregation at run-time when the view is displayed, the aggregation is precalculated when the data is inserted into SQL.
+The aggregation a view shows is done when the view is built:
 
-### `ancestors` table
+- `createDbItemTree` shapes the tree, from the groups down to the methods, so that every item carries its parent link;
+- `getEdges` rolls a call up to the nearest node drawn above each of its two endpoints, which is what makes an edge between two collapsed namespaces the bundle of the calls between their types;
+- `createDbArgs` adds the second kind of edge, a call which is also a use of the type it was made through;
+- `getNodePopups` reads the same bundle from the other side, and `createItemLabels` names a row in full from `fullNames`.
 
-- Used in `nodeStates.ts` to delete any visibility state from descendants when an ancestor's visibility is changed.
-- &Used in `insertParents.ts` to initialize `parents` tables
-
-### `parents` table
-
-- Used in `getEdgeLabels` to find the calls which are one level down
-- Used in `createDotnetViewState` to clear the state of clustered items
+A query may therefore not assume that whatever is below a node has a row of its own.
+What exists is the call; the walk up the parent links is what turns it into an edge, and the walk is made in memory because how far it goes depends on what is expanded.
+`VIEW-STATE.md` describes that walk.
 
 ### Calls
 
-`Core.exe` emits method-to-method calls.
-`insertCalls` then rolls each side up through type, namespace and assembly, so a row exists for any pair of ids at the same granularity -- and the ordering does the work: the from-side passes run first, the to-side passes second, and because those read the table they roll up the already-rolled rows too.
-That is what yields every combination rather than two independent one-level steps.
+Two properties of the stored calls are worth knowing:
 
-A query may therefore assume that whatever is below a node is already a row.
-
-Two edges of the shape are worth knowing:
-
-- Rows stop at assemblies.
-  A group of assemblies exists only to add and remove assemblies from the graph, and never has edges of its own.
-- A call whose target is a **methodSpec** -- a generic method reference -- is resolved to its definition before any roll-up pass runs, so it too has rows at every level.
-  The spec rows are kept in `calls` rather than replaced, because they are what the dataset actually had.
-  The resolution is *not* recorded as ancestry, though it would be truthful to do so: the roll-up tables record the tree, a spec is not a child of the definition's type, and the popup does not care which of the two it shows.
-  It will matter when call stacks are shown, since that means following the calls as they were, instantiations included.
+- Rows stop at methods.
+  A group of assemblies exists only to add and remove assemblies from the graph, and never has an edge of its own.
+- A call whose target is a **methodSpec** -- a generic method reference -- is resolved to its definition as the model is written, so both ends of a row are methods.
+  The spec is kept on the row (`toSpecId`), because it is what the dataset actually had, and it is what a call stack will need when instantiations are shown.
 
 

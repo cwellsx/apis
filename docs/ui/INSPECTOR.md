@@ -24,6 +24,8 @@ which option `<details>` are open, which today is the window's own state rather 
 | Type               | full name; its namespace and assembly; counts of methods                                                        | `typeNames`, `members`                                                         |
 | Method             | full name; its declaring type; the methods it calls and the methods that call it; its decompiled body           | `fullNames`, `calls`, `decompiled.asText`                                      |
 
+Every table that column names is in the model, and `references` is read twice over: the references view draws its graph from it, and the inspector would read the same rows for an assembly.
+
 Not available: source file and line, base types and interfaces, and field, property and event members. The
 first needs Core to emit it. The others are not in the model at all -- it has node types for groups,
 assemblies, namespaces, types and methods, and nothing else.
@@ -52,7 +54,7 @@ request carrying a node id rather than new backend state.
 
 ## Shape of the data
 
-Structured data, rendered by the front end -- not markdown or HTML from the backend. [MORE/DETAILS.md](../MORE/DETAILS.md)
+Structured data, rendered by the front end -- not markdown or HTML from the backend. [MORE/DETAILS.md](../../MORE/DETAILS.md)
 argues this at length, and proposes a shape: identity, kind, declaring type, signature, parameters, return
 type, source location, callers, callees, attributes, modifiers. The `ViewDetails` and `OnDetailEvent`
 contracts the old details components referred to are commented out, so the shape would be defined fresh --

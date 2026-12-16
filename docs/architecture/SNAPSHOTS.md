@@ -35,7 +35,7 @@ input folder (`packages/backend-test/custom`), which is not version-controlled.
 
 ### `snapshots`
 
-The folder is checked for whichever steps ask for it: the popup step of the calls view (`printViewState({ edges, nodes })`) in both variants, and the references view's initial state.
+The folder is checked for whichever steps ask for it: the popup step of the calls view (`printViewState({ edges, nodes })`) in both variants of the cluster option, and the references view's initial state.
 A step's `*.nodes.txt` (the tree) and `*.calls.txt` (the visible calls) are pinned, and so are the `*.edgePopups.txt` and `*.nodePopups.txt` it asked for (the rendered popups), but not its `.json`, `.map`, `.dot` or `.svg`.
 The run writes its own copy of each of those into `generated.dotnet/viewState`, and the comparison is per file, so a failure names the file and the first line which differs.
 The calls text holds the tokens as well as the names -- the pair of node ids on the line below each call -- so a change in how an id is written changes every pinned `.calls.txt`, which is what made the last re-pin a large diff.
@@ -61,6 +61,10 @@ holds the popup text files the snapshot asked for:
 | `.svg`        | the laid out graph                                                                          |
 | `.edgePopups.txt` | the requested edge popups -- each edge's two nodes, then one row per call bundled into it   |
 | `.nodePopups.txt` | the requested node popups -- each node, then its children and its calls                     |
+
+The references step writes two of those and no more, `.nodes.txt` and `.calls.txt`: its view is a set of assemblies and the references between them, so it has no cluster variant, and it is not turned into an image.
+
+Two endpoints of different kinds can print the same name: `getEndpointName` prints a namespace and a type with the same dotted name identically, and an assembly, a group and a global type as their bare label. A name alone is therefore not enough to read a `.calls.txt` by, which is what the token pair below it is for.
 
 The output is not versioned, deliberately. `.dot`, `.svg` and `.map` change whenever GraphViz moves a box, so
 committing them would mean a diff nobody can review, and one that every regeneration rewrites. To see what a

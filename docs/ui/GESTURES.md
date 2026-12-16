@@ -11,14 +11,16 @@ _planned_ -- agreed, not implemented.
 | Gesture                                                            | Result                                                                                                                                                                                 | Status  |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | Hover an **edge**                                                  | Edge popup: the header is the edge's two nodes, with an icon per node type; one row below per pair of the edge's bundle, one level down. An edge with no pairs shows the header alone. | built   |
-| Hover a **group** -- a node which can be open or closed             | Node popup: the header is the node's full label, its type icon and its child count; one row per child, with an icon per type. Anchored to the node, not to the cursor.                 | planned |
-| Hover a **leaf** -- a method, or an assembly in the references view | Node popup: the same header; one row per call into and out of the node, with full names and a direction. A leaf's calls are the analogue of a group's children.                        | planned |
+| Hover a **group** -- a node which can be open or closed             | Node popup: the header is the node's full label, its type icon and its child count; one row per child, with an icon per type. Anchored to the node, not to the cursor.                 | partial |
+| Hover a **leaf** -- a method in the calls view                      | Node popup: the same header; one row per call into and out of the node, with full names and a direction. A leaf's calls are the analogue of a group's children.                        | partial |
 | Hover empty space                                                  | Nothing.                                                                                                                                                                               | built   |
 | Hold **Shift** or **Ctrl** while a popup is shown                  | The popup is **frozen**: it stops following the cursor and stops changing, so the mouse can travel into it. Releasing resumes following.                                               | built   |
 | Use the **pin** control in a popup's header                        | The same, without holding a modifier. Needed to tick checkboxes comfortably.                                                                                                           | planned |
 | Move the mouse from the graph into the popup                       | The popup stays only while frozen or pinned; otherwise leaving the graph closes it.                                                                                                    | built   |
 
 Hover never round-trips: everything above arrives preloaded with the image, keyed by node or edge id.
+
+The two node popups are **partial**: `getNodePopups` builds them in the backend, and no front end shows them yet. They are cheap to add because the edge popup already carries what they need -- the edges one endpoint at a time -- and the children come from the item tree the view is built from.
 
 **Caps.** A popup shows at most a fixed number of rows -- of the order of 20 -- followed by a row saying how
 many are not shown, alongside the total. A namespace or a generated type can hold hundreds of children, so

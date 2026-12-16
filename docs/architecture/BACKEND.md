@@ -10,28 +10,37 @@ through `sqlio`, and each folder here owns one kind of data.
 
 | folder                                                      | its job                                                    |
 | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| [`sqlDotnet/`](../../packages/backend/src/sqlDotnet/)       | the model's tables -- assemblies, namespaces, types, members, calls, ancestors, view states: `openSql`, `schema`, `insertAll`       |
+| [`sqlDotnet/`](../../packages/backend/src/sqlDotnet/)       | the model's tables -- assemblies, namespaces, types, members, calls, full names, view states: `openSql`, `schema`, `insertAll` |
 | [`sqlCustom/`](../../packages/backend/src/sqlCustom/)       | the custom data source's tables: `openSqlCustom`, `schema` |
-| [`sqlCommon/`](../../packages/backend/src/sqlCommon/)       | what the stores share: `schema`, `config`, `nodeStates`    |
+| [`sqlCommon/`](../../packages/backend/src/sqlCommon/)       | what the .NET store shares with its view: `config`, `sqlBoolean`, `tableNames` |
 | [`sqlAppConfig/`](../../packages/backend/src/sqlAppConfig/) | the settings store: `createSqlAppConfig`, `configCache`   |
 
 `sqlAppConfig` is the odd one out: the front end opens it, and it shares nothing with the others but `sqlio`
 and the contracts.
 
+The .NET schema saves **rows, not seconds**. A call is stored once, as the pair of methods it is between, and the
+roll-up happens when a view is built -- so the database grows with the number of calls rather than with calls times the
+depth of the tree above them, and nothing is paid on the way in for an aggregation the view may not ask for.
+
+The other half of that trade is memory rather than disk: while a view is selected the whole call list is held in memory
+(`createDbCalls`, with `createDbArgs` beside it), which is what makes a click cost no query. It is measured in megabytes
+per ten thousand nodes, a figure which is the same on any machine and predicts an installation larger than the test data.
+
 ## Views
 
 A **view** is the part of the model a user has chosen to look at -- a selected node and what hangs below it --
-together with the state recording which of it is expanded or hidden. `viewCommon` holds what any view needs;
-the other two build one each.
+together with the state recording which of it is expanded or hidden. `viewDotnet` builds one from the item tree,
+which is its own: the tree, the nodes, the edges, the popups and the references view are all shaped there.
+`viewCustom` builds one through `viewCommon`, which holds the forest and the node-state machinery it is written against.
 
-The two are symmetric: `viewDotnet` reads `sqlDotnet` and `viewCustom` reads `sqlCustom`, and both read
-`sqlCommon` -- as does `viewCommon`, for node state, which is why the `view*` cluster reaches back into `sql*`
-as a whole rather than along one line.
+The .NET view and the .NET store are a pair, and the pieces they share come from `sqlCommon`. The two clusters still
+reach into each other as a whole -- a custom view reads the store beside it just as the .NET one does -- which is why
+`sql*` and `view*` sit beside each other rather than one above the other.
 
 | folder                                                  | its job                                                                                  |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [`viewCommon/`](../../packages/backend/src/viewCommon/) | what the views share: `forest`, `makeNodes`, `makeSetNodeState`, `toNodeId`              |
-| [`viewDotnet/`](../../packages/backend/src/viewDotnet/) | the .NET view: `createDotnetViewState`, `clusterNamespaces`, `getCalls`, `getEdgeLabels` |
+| [`viewCommon/`](../../packages/backend/src/viewCommon/) | what the custom view is built from: `forest`, `makeNodes`, `makeSetNodeState`, `toNodeId` |
+| [`viewDotnet/`](../../packages/backend/src/viewDotnet/) | the .NET view: `createDotnetViewState`, `createDbItemTree`, `getNodes`, `getEdges`, `getNodePopups` |
 | [`viewCustom/`](../../packages/backend/src/viewCustom/) | the custom view: `createCustomViewState`                                                 |
 
 ## Presentation
@@ -67,12 +76,13 @@ exposing `getWhen` for caching and `getJson` to invoke the decompiler and fetch 
 
 Four folders support the others rather than forming a layer of their own, and have no dependencies of their
 own: [`hello/`](../../packages/backend/src/hello/) is a probe, [`id/`](../../packages/backend/src/id/) is the
-model behind the metadata-token ids, [`types/`](../../packages/backend/src/types/) holds types internal to the
+ids the custom source and the view state are written against, [`types/`](../../packages/backend/src/types/) holds types internal to the
 backend, and [`utils/`](../../packages/backend/src/utils/) holds general helpers. Several of the folders above
 use them, which is why they are left out of the diagram.
 
-`id` deserves more than a word: it holds the branded types -- `TypeId`, `MethodId` and the rest -- and the
-factories that make them, which is what stops an assembly id being passed where a method id is wanted.
+`id` deserves more than a word: it holds its branded types and the factories that make them, which is what stops an
+assembly id being passed where a method id is wanted. The .NET model's own brands are in `sqlDotnet/idTypes`, beside
+the metadata tokens they name.
 `utils` is the general one, holding `assert`, `getOrThrow`, paths, fs and logging.
 
 ## How they depend on one another

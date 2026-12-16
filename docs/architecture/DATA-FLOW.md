@@ -10,7 +10,7 @@ assemblies folder
   -> backend-dotnet (Core.exe): System.Reflection + ICSharpCode.Decompiler
   -> JSON (Reflected / All)
   -> dotnetFetch (TypeScript <-> .NET bridge)
-  -> sqlDotnet (createTables, insertAll) -> SQLite
+  -> sqlDotnet (openSql, insertAll) -> SQLite
 ```
 
 `Core.exe` reflects over a build or installation folder and decompiles what it finds, emitting JSON. How it
@@ -23,7 +23,7 @@ what the backend does with it.
 ## Where it's stored
 
 Into **SQLite**, through [`sqlio`](../../packages/sqlio/src/): the model in
-[`sqlDotnet`](../../packages/backend/src/sqlDotnet/), the schema the databases share in
+[`sqlDotnet`](../../packages/backend/src/sqlDotnet/), the pieces it shares with its view in
 [`sqlCommon`](../../packages/backend/src/sqlCommon/), a custom data source in
 [`sqlCustom`](../../packages/backend/src/sqlCustom/), and the settings in
 [`sqlAppConfig`](../../packages/backend/src/sqlAppConfig/). One file per data source, named after a hash of
@@ -33,13 +33,14 @@ what was loaded -- so a second run over the same assemblies reuses the tables in
 hidden or expanded, and the options of the selected view, are written to their tables as you work -- in the
 same database, which is why both survive a restart.
 
-## Preprocessing on storage
+## Where the aggregation happens
 
-Two aggregations happen as the model is inserted, and they are why the backend reads relationships rather than
-deriving them: each token is stored with the tree above it, and each call is rolled up through type, namespace
-and assembly so that a row exists for any pair of ids at the same granularity.
+Nothing is precalculated: the model is stored as `Core.exe` emitted it, with a call recorded once between the two
+methods it is between, and the tree stored as the parent link each item carries.
 
-`DATA-MODEL.md` describes what that makes the data.
+The aggregation happens when a view is built, in memory -- a call is rolled up to the nearest node drawn above each of
+its endpoints, so an edge is a bundle of calls rather than a row. That is why the backend walks relationships instead
+of reading them, and `DATA-MODEL.md` describes what it walks.
 
 ## How it's used
 

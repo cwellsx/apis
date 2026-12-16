@@ -13,7 +13,7 @@ new to the codebase might read them. The groups are subjects, not artefacts.
 ### [DATA-FLOW.md](./DATA-FLOW.md)
 
 - > Where does the data come from, where does it go, and how is it used?
-- The two flows, the aggregations on the way in, and what the roll-up guarantees.
+- The two flows, where the aggregation happens, and why the backend walks relationships rather than reading them.
 
 ### [DATA-MODEL.md](./DATA-MODEL.md)
 

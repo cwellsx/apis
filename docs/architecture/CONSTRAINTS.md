@@ -47,7 +47,8 @@ reasoning behind them.
 ## Assumptions the design rests on
 
 - **The user keeps the graph small.** Popup data is preloaded with every render rather than fetched on
-  demand, so the cost of both the queries and the payload grows with the number of visible edges. That is
+  demand, and it is projected from the whole call list held in memory, so the cost of both the projection and
+  the payload grows with the number of visible edges. That is
   affordable only because the user is trusted not to expand many nodes at once -- an order of magnitude
   observed at around 17 visible edges producing around 90 children. An "expand everything" affordance would
   break it, and would also break GraphViz.

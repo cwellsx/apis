@@ -5,8 +5,8 @@ they obey, and the gestures that connect them.
 
 This is **design** documentation, not user documentation. It describes behaviour and the reasoning behind
 it, for whoever implements or changes the UI. User documentation -- features, screenshots -- is a later item
-in [ROADMAP.md](../ROADMAP.md). The design conversations these decisions came from are archived, as drafts,
-in [MORE/](../MORE).
+in [ROADMAP.md](../../ROADMAP.md). The design conversations these decisions came from are archived, as drafts,
+in [MORE/](../../MORE).
 
 Most of what is described here is not implemented yet. Each section says what already exists and what has
 to change to make it so.
@@ -97,8 +97,9 @@ peek, details. [GESTURES.md](./GESTURES.md) records the design and the geometry 
   them through `SetNodeState` (the presenter's `onFilterEvent`).
 - Visibility is inherited: a child is visible if its parent is, unless it has its own state. Hiding a child
   marks every ancestor `isMixed`, which is what the tree's tri-state checkbox displays.
-- A **closed** node carries no children -- `makeNodes` skips the children of a closed parent, so `Closed`
-  has no `children` field. Popup data for closed nodes therefore comes from SQL, not from the tree.
+- A **closed** node carries no children -- `getNodes` converts a closed item as a leaf of the tree, so it has no
+  `children` field. Its popup content is unaffected: it comes from the item tree, which holds what the node would
+  reveal, and not from a second query.
 - A hidden node stays in the tree, because the tree is built from the same roots the DOT is generated
   from, before DOT filters the invisible ones out.
 - Preloaded popup data rides with the image, the way `edgePopups` does, so it can never disagree with the

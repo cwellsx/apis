@@ -10,7 +10,8 @@ Delete this file when the last step is done.
 - `open` is switched: `createSqlDotnet` builds `sqlDotnet2` tables and `createDotnetSelectedView` builds a `viewDotnet2` view state.
 - The app runs on it -- initial graph, `Core` expanded, edge popups correct -- and the references view has been added and agrees with
   the old one on the default state.
-- `sqlDotnet` is imported only by `viewDotnet`, and `viewDotnet` only by `test/dotnet.view.ts`, so the old pipeline is a closed island.
+- `sqlDotnet` is imported only by `viewDotnet`, and nothing imports `viewDotnet` any more (`test/dotnet.view.ts` reads
+  `viewDotnet2`), so the old pipeline is a closed island with no way in.
 - The two items of M5 that were still open are settling: the numbers are dropped (step 2), and "reachable by a flag" is the smaller
   question left by it.
 
@@ -94,37 +95,44 @@ there is one folder and nothing to compare it with, while `snapshots/` still hol
 
 As one commit with no behaviour change, so the diff is import paths and folder names only:
 
-- `sqlDotnet2` and `viewDotnet2` themselves -- see the decision below,
-- the `sut/*` aliases in `backend-test`, and the `viewState2`/`outputViewState2` folder,
+- `sqlDotnet2` and `viewDotnet2` themselves -- the decision below is taken: drop the `2`.
+- `sqlCommon2` -> `sqlCommon`, and the `sqlCommon` it displaces -> `sqlCommon0`, which stays until `sqlCustom` is reimplemented
+  the same way. The two differ enough that this is not a rename but a merge to review on its own; `docs/` was written for the
+  end state and mentions neither the merge nor `sqlCommon0`.
+- the `sut/*` aliases in `backend-test`,
 - `createDotnetTables2` -> `createDotnetTables`,
 - the `schemaVersion` comment in `sqlDotnet2/schema.ts`: it names `sqlDotnet`'s version 11, and after the delete 11 is still forbidden,
   because existing databases carry it. Reword the comment rather than removing it.
 
-## 7. Documentation
+Already done, so as not to be done twice: `outputViewState2`/`viewState2` -> `outputViewState`/`viewState`; the v1
+`createDotnetTables` and `printCalls.ts` are gone and `dotnet.load.ts` is rewritten for the new store; the dual-run harness is
+collapsed to one run.
 
-- `VIEW-STATE.md` -- its "The popup" chapter describes `getEdgeLabels` and the `parents` table with `ParentKind`, none of which the new
-  view has: the popup is now a projection of the bundle `getEdges` collects. That chapter is a rewrite, not a rename.
-- `BACKEND.md`, `DATA-MODEL.md`, `DATA-FLOW.md`, `PACKAGES.md` and `docs/architecture/README.md` -- whichever name the folders, the
-  tables or the two-stage pipeline.
-- `DATA-MODEL.md` should also take the **node id text** decision, which `wip/TODO.md` holds today and which is otherwise about to be
-  lost: the new implementation keeps `assemblyId|token` rather than reintroducing packing, because the packed form needs bigint to stay
-  exact, hides the two parts from anyone reading a log or an image, and makes the shape depend on a bit layout which is internal. Naming
-  the assembly instead of its number is what would make the text readable, and that is a product decision rather than a parity fix.
-- `sqlDotnet/SQLAPI.md` -- move it to the renamed folder and rewrite it for the new schema, or let it go if the architecture documents
-  now cover the same ground.
-- `docs/ui/TYPE-ARGUMENTS.md` -- already moved into the ui folder, and it describes a setting which does not exist: `DotnetOptions` has
-  only the two cluster flags, and `createDbArgs.ts`'s `includeDeclaringTypeArguments = false` is the temporary narrowing which matches
-  the old view. Either wire the option, which retires that constant, or say in the document that it is planned.
-- Delete `REIMPLEMENTATION.md`, `TODO.md`, `REFERENCES.md` and this file.
+## 7. Documentation -- done before the deletions
+
+The documentation pass applied it, written for the post-rename tree: `BACKEND.md`, `DATA-MODEL.md` (which takes the node id text
+decision), `DATA-FLOW.md`, `VIEW-STATE.md`, `SNAPSHOTS.md`, `CONSTRAINTS.md`, `architecture/README.md`, `ui/README.md`,
+`ui/GESTURES.md`, `ui/INSPECTOR.md`, and the two `../MORE/` links.
+
+What is left is the documentation inside the folders being deleted and renamed:
+
+- `sqlDotnet/SQLAPI.md` -- deleted rather than rewritten: `DATA-MODEL.md` and `BACKEND.md` now cover the schema it described.
+- `sqlDotnet2/README.md` -- "similar to the sqlDotnet with some exceptions" is a document comparing the module to itself once it is
+  named `sqlDotnet`. Delete it, or keep only what is not said elsewhere: that the ids are branded numbers, and are the metadata tokens
+  themselves rather than synthetic ones.
+- `packages/backend-test/test/utils/printVisibleCalls.ts:43` -- its comment gives "the two implementations format differently" as the
+  reason `includeTokens` exists, and both callers take the default `true`. One line, and the parameter can go with it.
+- Delete `REIMPLEMENTATION.md`, `REFERENCES.md` and this file; `TODO.md` and the documentation note are already gone.
 
 ## Decisions open
 
-- **The rename target.** Dropping the `2` (`sqlDotnet`, `viewDotnet`) is the smallest diff and the names still say what the modules are;
-  role names (`dotnetStore`, `dotnetModel`) are clearer but make this a bigger diff to review alongside a deletion. Addition 7 is the
-  argument for deciding now rather than later.
 - **The flag** -- step 3.
-- **`dotnet.load.ts`** -- how much of it survives. What it still says is what the old schema guaranteed; what it costs is asserting a
-  schema which no longer exists.
+
+Settled, and recorded so they are not reopened: the rename drops the `2`; `sqlCommon2` becomes `sqlCommon`; `dotnet.load.ts` was
+rewritten against the new store rather than trimmed.
+
+Not a wip item: `docs/ui/TYPE-ARGUMENTS.md` describes a setting `DotnetOptions` does not have yet, and the document therefore stands as
+the design for it. Wiring it is the maintainer's own work, tracked in `TODO.md`.
 
 ## Risks
 
