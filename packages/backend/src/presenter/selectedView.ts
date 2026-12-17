@@ -10,4 +10,6 @@ export type SelectedView = {
   // return code true means to refresh the menu items
   onMenuItem: (menuItemId: string) => boolean;
   hasParentEdges: boolean;
+  // release the store behind this view; the view must not be used afterwards
+  close: () => void;
 };

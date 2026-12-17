@@ -29,7 +29,14 @@ export const openDataSource = async (dataSource: DataSource, showProgress: ShowP
   showProgress(`Loading ${path}`, "Loading...");
 
   const selectedView = await getSelectedView(dataSource);
-  const result = await createPresenter(selectedView);
-  result.presenterApi = wrapPresenterApi(result.presenterApi);
-  return result;
+  try {
+    const result = await createPresenter(selectedView);
+    result.presenterApi = wrapPresenterApi(result.presenterApi);
+    return result;
+  } catch (error) {
+    // the store is open by now, and nobody is going to be handed it to close: release it here rather than leave it to
+    // the finalizer of a native handle
+    selectedView.close();
+    throw error;
+  }
 };

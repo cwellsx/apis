@@ -19,10 +19,10 @@ export const createOpen = (browserWindow: BrowserWindow, appConfig: AppConfig): 
       const showProgress: ShowProgress = (title: string | undefined, message: string) =>
         showMessage(browserWindow, title, message);
 
-      const { presenterApi, views } = await openDataSource(dataSource, showProgress);
+      const { presenterApi, views, close } = await openDataSource(dataSource, showProgress);
 
       // associate the API with the browser so that events are routed to this window
-      const windowContext: WindowContext = { presenterApi, browserWindow, setMenuItems };
+      const windowContext: WindowContext = { presenterApi, browserWindow, setMenuItems, close };
       appWindows.add(windowContext);
       // remember as most-recently-opened after it opens successfully
       appConfig.dataSource = dataSource;

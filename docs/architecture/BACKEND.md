@@ -72,6 +72,12 @@ It has one companion, [`dotnetFetch/`](../../packages/backend/src/dotnetFetch/),
 lived inside `openDataSource` and too significant to: it is the only place the .NET process is spoken to,
 exposing `getWhen` for caching and `getJson` to invoke the decompiler and fetch its results.
 
+What it returns carries the store as well as the views: `OpenDataSource` has a `close`, which the selected view
+implements as the schema's `done` and `close` -- the WAL flush and the handle. The app calls it when it replaces a
+window's source and when the window goes, because a store left to the finalizer of a native handle keeps its page cache,
+its WAL and its exclusive lock; a failure after the store is open is released inside `openDataSource` itself, which is
+the only place that can still reach it.
+
 ## Support
 
 Four folders support the others rather than forming a layer of their own, and have no dependencies of their

@@ -14,11 +14,11 @@ const show = (browserWindow: BrowserWindow, views: AnyView[]) => {
 };
 
 export const showAppViews = (windowContext: WindowContext, appViews: AppView[]) => {
-  const { presenterApi, browserWindow, setMenuItems } = windowContext;
+  const { browserWindow, setMenuItems } = windowContext;
   // intercept "app" elements and handle defined in AppView
   const anyViews: AnyView[] = [];
   for (const appView of appViews) {
-    if (appView.type == "menuItems") setMenuItems(appView.payload, presenterApi);
+    if (appView.type == "menuItems") setMenuItems(appView.payload);
     else anyViews.push(appView);
   }
   // pass through "ui" elements defined in AnyView

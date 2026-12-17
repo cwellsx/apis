@@ -25,6 +25,11 @@ lifecycle -- plus the work of instantiating the backend and connecting it throug
 `createApplication` starts it, `createOpen` opens a data source, `onEvents` and `show` carry the two
 directions of the IPC, and `menu` builds the application menu from the items the backend supplies.
 
+`createOpen` builds the `WindowContext` each window acts through -- its presenter, the window itself, the menu setter and
+the `close` which releases the source -- and `appWindows` owns when that `close` is called: when a source is replaced, and
+when the window is closed. Menu items are dispatched through the same context, looked up by their window, so a click acts
+on the presenter the window already has.
+
 What it owns that the backend cannot is the **paths** -- the database file, the native binding, `Core.exe` --
 which it hands over through `setPaths`. See `INTERFACES.md`.
 

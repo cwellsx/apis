@@ -1,4 +1,4 @@
-import { MenuItem, PresenterApi } from "backend-app";
+import { MenuItem } from "backend-app";
 import { BrowserWindow, Menu, MenuItemConstructorOptions } from "electron";
 import { onMenuEvent } from "./onEvents";
 import { showException } from "./show";
@@ -71,10 +71,10 @@ export const createAppMenu = (
   const getRecentSubmenu = (): MenuItemConstructorOptions[] =>
     recent.map((path) => ({ label: path, click: invoke(async () => openRecent(path)) }));
 
-  const setMenuItems: SetMenuItems = (menuItems: MenuItem[], presenterApi: PresenterApi): void => {
+  const setMenuItems: SetMenuItems = (menuItems: MenuItem[]): void => {
     const onMenuItemId = (menuItemId: string): void => {
       // eslint-disable-next-line @typescript-eslint/no-floating-promises
-      onMenuEvent(menuItemId, { presenterApi, browserWindow: window, setMenuItems });
+      onMenuEvent(menuItemId, window);
     };
 
     const toMenuItem = (menuItem: MenuItem): Electron.MenuItemConstructorOptions => {

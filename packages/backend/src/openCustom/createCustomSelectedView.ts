@@ -42,6 +42,15 @@ export const createCustomSelectedView = (sqlTables: SqlCustom.Tables): SelectedV
 
   const getMenuItems = (): MenuItem[] => [{ type: "normal", label: "Reset", menuItemId: "reset" }];
 
+  // The store is released once, however often it is asked for: the app closes it when the source is replaced and again
+  // when the window goes, and SQLite throws on a handle which is already closed
+  let isClosed = false;
+  const close = (): void => {
+    if (isClosed) return;
+    isClosed = true;
+    sqlTables.close();
+  };
+
   return {
     viewState,
     get options(): AnyOptions {
@@ -58,5 +67,6 @@ export const createCustomSelectedView = (sqlTables: SqlCustom.Tables): SelectedV
     getMenuItems,
     onMenuItem,
     hasParentEdges: true,
+    close,
   };
 };

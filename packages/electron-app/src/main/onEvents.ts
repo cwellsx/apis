@@ -1,6 +1,6 @@
 import { AppConfig, AppEvent } from "backend-app";
 import { AnyEvent } from "backend-ui";
-import { ipcMain } from "electron";
+import { ipcMain, type BrowserWindow } from "electron";
 import { IPC_CHANNELS } from "../shared";
 import { appWindows } from "./appWindows";
 import { showAppViews, showException } from "./show";
@@ -21,11 +21,16 @@ const onEvents = async (events: AppEvent[], windowContext: WindowContext): Promi
   showAppViews(windowContext, appViews);
 };
 
-export const onMenuEvent = async (menuItemId: string, windowContext: WindowContext): Promise<void> => {
+export const onMenuEvent = async (menuItemId: string, browserWindow: BrowserWindow): Promise<void> => {
+  // A menu item carries no event to find its window by, and the context it acts on is the one that window already has:
+  // a click must not be able to name a presenter of its own
+  const windowContext = appWindows.findByWindow(browserWindow);
+  if (!windowContext) return;
+
   try {
     await onEvents([{ type: "menuItem", payload: { menuItemId } }], windowContext);
   } catch (e) {
-    showException(windowContext.browserWindow, e);
+    showException(browserWindow, e);
   }
 };
 

@@ -76,5 +76,5 @@ export const createPresenter = async (selectedView: SelectedView): Promise<OpenD
 
   // the start-up sends the menu, and the options so that the panel can show them
   const views = await showViews([showMenuItems(), showOptions()]);
-  return { presenterApi, views };
+  return { presenterApi, views, close: selectedView.close };
 };
