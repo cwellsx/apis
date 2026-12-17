@@ -36,7 +36,9 @@ input folder (`packages/backend-test/custom`), which is not version-controlled.
 ### `snapshots`
 
 The folder is checked for whichever steps ask for it: the popup step of the calls view (`printViewState({ edges, nodes })`) in both variants of the cluster option, and the references view's initial state.
-A step's `*.nodes.txt` (the tree) and `*.calls.txt` (the visible calls) are pinned, and so are the `*.edgePopups.txt` and `*.nodePopups.txt` it asked for (the rendered popups), but not its `.json`, `.map`, `.dot` or `.svg`.
+A step's `*.nodes.txt` (the tree) and `*.calls.txt` (the visible calls) are pinned, and so are the `*.edgePopups.txt` and `*.nodePopups.txt` it asked for (the rendered popups).
+A step which renders an image pins the elements the renderer finds in it, as `*.graphElements.txt` -- every gesture in that image begins with them; see [The elements of the image](#the-elements-of-the-image).
+Its `.json`, `.map`, `.dot` and `.svg` are not pinned.
 The run writes its own copy of each of those into `generated.dotnet/viewState`, and the comparison is per file, so a failure names the file and the first line which differs.
 The calls text holds the tokens as well as the names -- the pair of node ids on the line below each call -- so a change in how an id is written changes every pinned `.calls.txt`, which is what made the last re-pin a large diff.
 Using the folder is described under [How to use](#how-to-use).
@@ -49,7 +51,7 @@ Widening the sample is one more step in the scenario, and it re-pins the files.
 `test-dotnet-view` writes one set of files per step of the calls view -- `calls-0`, `calls-1`, ... -- and a second
 set from the run with `clusterNamespaces` on -- `calls-clustered-0`, ... -- so that either variant can be compared
 with the other, and with a previous run. Each set holds the same six files, and the case which is snapshotted also
-holds the popup text files the snapshot asked for:
+holds the elements of its image and the popup text files the snapshot asked for:
 
 | File          | Contents                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------- |
@@ -58,7 +60,8 @@ holds the popup text files the snapshot asked for:
 | `.json`       | `imageData`: the roots and the edges                                                        |
 | `.map`        | the SVG hit areas                                                                           |
 | `.dot`        | what the model is turned into before GraphViz lays it out                                   |
-| `.svg`        | the laid out graph                                                                          |
+| `.svg`        | the laid out graph, post-processed: what the front end is handed                            |
+| `.graphElements.txt` | the elements the renderer finds in that image -- see [The elements of the image](#the-elements-of-the-image) |
 | `.edgePopups.txt` | the requested edge popups -- each edge's two nodes, then one row per call bundled into it   |
 | `.nodePopups.txt` | the requested node popups -- each node, then its children and its calls                     |
 
@@ -66,10 +69,25 @@ The references step writes two of those and no more, `.nodes.txt` and `.calls.tx
 
 Two endpoints of different kinds can print the same name: `getEndpointName` prints a namespace and a type with the same dotted name identically, and an assembly, a group and a global type as their bare label. A name alone is therefore not enough to read a `.calls.txt` by, which is what the token pair below it is for.
 
-The output is not versioned, deliberately. `.dot`, `.svg` and `.map` change whenever GraphViz moves a box, so
-committing them would mean a diff nobody can review, and one that every regeneration rewrites. To see what a
-change did, keep a copy of a `generated` folder from a run you trust and compare a later run with it -- WinMerge
-on the two folders -- rather than with git.
+The output is not versioned, deliberately, except for the image of a snapshotted step: `.dot`, `.map` and `.json`
+change whenever GraphViz moves a box, so committing them would mean a diff nobody can review, and one that every
+regeneration rewrites. To see what a change did, keep a copy of a `generated` folder from a run you trust and compare a
+later run with it -- WinMerge on the two folders -- rather than with git.
+
+## The elements of the image
+
+The image itself is not pinned, for the reason the other generated files are not: it is around 100KB per step, and a moved
+box rewrites all of it. What is pinned is the part of it the front end acts on -- `*.graphElements.txt`. One line per
+element which carries an id -- a node, an open node's cluster, an edge -- with its classes beside it, which is exactly what
+the renderer's `toGraphElement` returns, and then the counts of the markers which carry neither an id nor a name: the hit
+area an edge is clicked and hovered through, and the arrow head GraphViz draws.
+
+That diff is small enough to read, and it says what changed: a `1073741828 node leaf` line which becomes
+`1073741828 node` is a marker the renderer no longer finds, in the same tokens the `.calls.txt` uses.
+
+Geometry is what the elements file leaves out, and it is the part most likely to change without meaning anything -- which is
+why the image is not committed. To see what a change to it did, compare two runs' `generated` folders, or read
+`docs/ui/example-calls.svg`: the run re-copies it from its first step, so git shows it as a diff when the image moves.
 
 ## UI example
 

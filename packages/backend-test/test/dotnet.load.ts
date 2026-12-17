@@ -1,13 +1,27 @@
 import { assert, log } from "backend-api";
+import type { AppView, DataSource } from "backend-app";
 import { defaultDotnetOptions } from "backend-config";
+import type { Node } from "sut/contracts-ui";
+import { openDataSource } from "sut/open/openDataSource";
 import type { Tables } from "sut/sqlDotnet/schema";
 import { createDotnetViewState } from "sut/viewDotnet/createDotnetViewState";
 import { createDotnetTables } from "./utils/createDotnetTables";
-import { fileDbJsonl, fileLoaded } from "./utils/paths";
+import { fileCoreJson, fileDbJsonl, fileLoaded } from "./utils/paths";
 import { printTestLines } from "./utils/printTestLines";
 import { rowsToJsonL } from "./utils/toJsonL";
 
 const printLines = (filename: string, printed: string[]) => printTestLines(fileLoaded, filename, printed);
+
+// what the front end is handed when a source opens: the nodes, which are the first of the views, and the close with them
+const dataSource: DataSource = { path: fileCoreJson, type: "coreJson" };
+// the app shows progress while a source opens; a test has nowhere to show it
+const showProgress = (): void => {};
+const open = async (): Promise<{ nodes: Node[]; close: () => void }> => {
+  const { views, close } = await openDataSource(dataSource, showProgress);
+  const view = views.find((value): value is Extract<AppView, { type: "nodes" }> => value.type === "nodes");
+  assert(!!view, "no nodes view");
+  return { nodes: view.payload.nodes, close };
+};
 
 // an id is unique only within its assembly, and a call names the pair, so a key has to carry both
 const getItemKey = (assemblyId: number, id: number): string => `${assemblyId}|${id}`;
@@ -187,5 +201,21 @@ describe("dotnet.load", () => {
     } finally {
       tables.close();
     }
+  });
+
+  // The store is opened with an exclusive lock and a WAL, so a store which is not released is not a slow leak which shows up
+  // later: the next open of the same file fails. That is what this asserts, and why it needs no count of open handles.
+  it("opens a source and releases the store", async () => {
+    const first = await open();
+    assert(first.nodes.length > 0);
+
+    first.close();
+    // the app closes a source when it replaces it and again when its window goes, so the second call must do nothing
+    first.close();
+
+    // and the file opens again, which it could not while the first store still held its lock
+    const second = await open();
+    assert(second.nodes.length == first.nodes.length, "the reopened store holds a different model");
+    second.close();
   });
 });

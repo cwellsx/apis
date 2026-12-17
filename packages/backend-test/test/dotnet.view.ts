@@ -15,6 +15,7 @@ import { createDotnetTables } from "./utils/createDotnetTables";
 import { fileRead, fileWrite, pathExists } from "./utils/file";
 import { dirSnapshots, fileExample, outputViewState } from "./utils/paths";
 import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
+import { printGraphElements } from "./utils/printGraphElements";
 import { printNodePopups, type RequestedNode } from "./utils/printNodePopups";
 import { printTestLines } from "./utils/printTestLines";
 
@@ -37,9 +38,14 @@ const printPopups = (
     printTestLines(fileViewState, `${filenameRoot}.nodePopups.txt`, printNodePopups(graphNodes, snapshot.nodes));
 };
 
-// The files of a step which `snapshots` pins: its tree and its calls, and the popups it asked for -- see SNAPSHOTS.md
+// The files of a step which `snapshots` pins: its tree and its calls, the elements the renderer finds in the image it
+// rendered, and the popups the step asked for -- see SNAPSHOTS.md
 const getSnapshotFilenames = (filenameRoot: string, snapshot?: SnapshotOptions): string[] => {
   const extensions = ["nodes.txt", "calls.txt"];
+  // A snapshot step is one which renders an image, so the elements of that image are pinned with the rest: every gesture
+  // -- click, hover, popup -- begins with those, and nothing else asserts them. The image itself is not pinned: it is the
+  // whole of what the front end is handed, but it is also around 100KB a step and moves whenever GraphViz does
+  if (snapshot) extensions.push("graphElements.txt");
   if (snapshot?.edges?.length) extensions.push("edgePopups.txt");
   if (snapshot?.nodes?.length) extensions.push("nodePopups.txt");
   return extensions.map((extension) => `${filenameRoot}.${extension}`);
@@ -163,10 +169,7 @@ describe("testViewStates", function () {
             printTestLines(file, `${filenameRoot}.nodes.txt`, printForest(graphNodes.imageData.roots));
             printTestLines(file, `${filenameRoot}.calls.txt`, printVisibleCalls(graphNodes));
 
-            if (snapshot) {
-              printPopups(file, snapshot, filenameRoot, graphNodes);
-              checkSnapshots(file, getSnapshotFilenames(filenameRoot, snapshot));
-            }
+            if (snapshot) printPopups(file, snapshot, filenameRoot, graphNodes);
 
             assert(graphNodes.imageData.edges.length != 0);
 
@@ -177,6 +180,13 @@ describe("testViewStates", function () {
             fs.writeFileSync(file(`${filenameRoot}.dot`), result.dotText);
             fs.writeFileSync(file(`${filenameRoot}.map`), result.mapXml);
             fs.writeFileSync(file(`${filenameRoot}.json`), stringify(graphNodes.imageData));
+
+            // The comparison is last, because two of the files it compares are among those just written: the image, and the
+            // elements of the image which the renderer finds
+            if (snapshot) {
+              printTestLines(file, `${filenameRoot}.graphElements.txt`, printGraphElements(result.svg));
+              checkSnapshots(file, getSnapshotFilenames(filenameRoot, snapshot));
+            }
 
             log(`${filenameRoot}.svg`);
 
