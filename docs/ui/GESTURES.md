@@ -28,7 +28,8 @@ assembly is that view's leaf, and nothing is below it to explain.
 **Caps.** A node popup's column shows at most 20 rows, followed by a row saying how many are not shown out of how many
 there are -- `+ 5 more of 25`. A namespace or a generated type can hold hundreds of children, so an uncapped list is
 unreadable. The cap is the renderer's, so the model still holds every row; trimming the payload where it is built is the
-backend's own cap, and comes with it.
+backend's own cap, and comes with it. The box has a maximum width for the same reason and cuts the other way: a name too
+long for it is ellipsized rather than widening the popup past the edge of the window.
 
 **Closing.** A popup closes when the mouse leaves the graph, unless frozen or pinned, and when the element
 it describes leaves the graph -- which is what a state change that hides it does.

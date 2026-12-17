@@ -13,6 +13,13 @@
      these are data rows rather than clickable ones */
   line-height: 1.3;
   white-space: nowrap;
+  /* Wide enough for a node's two columns and narrow enough that a generated name cannot make a popup wider than the window.
+     The box shrink-wraps its content, so without a maximum a single long name widens the popup instead of being shortened
+     -- the ellipsis the rows ask for never fires. This is the number to raise if two honest columns are ever squeezed.
+     There is deliberately no `overflow: hidden` here: the corner icons of an edge popup straddle the header's bottom edge,
+     which is the box's own edge when that edge has no rows, and clipping would cut them in half. The rows below have
+     min-width and ellipsis instead, so there is nothing to spill. */
+  max-width: 48em;
   /* the popup must not steal the hover from the graph's hit areas: when it becomes interactive this
      needs to be auto, which the freeze-on-modifier-key behaviour makes possible */
   pointer-events: none;

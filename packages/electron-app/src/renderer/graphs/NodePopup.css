@@ -15,10 +15,16 @@
 }
 
 /* The two columns are separate blocks, so that a long one does not pad the other with empty rows. The divider is the
-   border between them, and it belongs to the first one, so an only column has none. */
+   border between them, and it belongs to the first one, so an only column has none. Each may shrink below its content, or
+   the maximum width on the box would have nothing to cut: the labels inside give way instead. */
 .node-popup-columns {
   display: flex;
   column-gap: 0.75em;
+}
+
+.node-popup-children,
+.node-popup-calls {
+  min-width: 0;
 }
 
 .node-popup-children {
@@ -49,15 +55,19 @@
 }
 
 /* a name which is too long loses its tail, as an edge popup's destination does: the start of a qualified name is what
-   distinguishes it */
+   distinguishes it. It is a flex item in the header and a grid item in a row, and in both it has to be allowed to shrink
+   below its content for the ellipsis to happen */
 .node-popup-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* the rows a column left out, and how many there are */
+/* the rows a column left out, and how many there are: a label like the rest, so it is shortened the same way */
 .node-popup-more {
   color: #5f6368;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* the icons: sized relative to the text, and sitting on its baseline. The ImageLibrary components have no default size,
