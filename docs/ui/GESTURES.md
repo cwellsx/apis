@@ -11,8 +11,8 @@ _planned_ -- agreed, not implemented.
 | Gesture                                                            | Result                                                                                                                                                                                 | Status  |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | Hover an **edge**                                                  | Edge popup: the header is the edge's two nodes, with an icon per node type; one row below per pair of the edge's bundle, one level down. An edge with no pairs shows the header alone. | built   |
-| Hover a **group** -- a node which can be open or closed             | Node popup: the header is the node's full label, its type icon and its child count; one row per child, with an icon per type. Anchored to the node, not to the cursor.                 | partial |
-| Hover a **leaf** -- a method in the calls view                      | Node popup: the same header; one row per call into and out of the node, with full names and a direction. A leaf's calls are the analogue of a group's children.                        | partial |
+| Hover a **group** -- a node which can be open or closed             | Node popup: the header is the node's full label, its type icon and its child count; then two columns, its children and its calls, each row with an icon per type. Anchored to the node, not to the cursor. | built   |
+| Hover a **leaf** -- a method in the calls view                      | Node popup: the same header, counting its calls; one column of calls into and out of the node, with full names and a direction. A leaf's calls are the analogue of a group's children.                        | built   |
 | Hover empty space                                                  | Nothing.                                                                                                                                                                               | built   |
 | Hold **Shift** or **Ctrl** while a popup is shown                  | The popup is **frozen**: it stops following the cursor and stops changing, so the mouse can travel into it. Releasing resumes following.                                               | built   |
 | Use the **pin** control in a popup's header                        | The same, without holding a modifier. Needed to tick checkboxes comfortably.                                                                                                           | planned |
@@ -20,11 +20,15 @@ _planned_ -- agreed, not implemented.
 
 Hover never round-trips: everything above arrives preloaded with the image, keyed by node or edge id.
 
-The two node popups are **partial**: `getNodePopups` builds them in the backend, and no front end shows them yet. They are cheap to add because the edge popup already carries what they need -- the edges one endpoint at a time -- and the children come from the item tree the view is built from.
+Both popups are **built**, and shown one at a time: `getNodePopups` and `getEdgePopups` preload them in the backend, and
+the renderer shows the edge's when the mouse is over an edge and the node's when it is over a node, preferring the edge
+where the two overlap. A node whose id has no entry shows nothing, which is the rule the references view falls into: an
+assembly is that view's leaf, and nothing is below it to explain.
 
-**Caps.** A popup shows at most a fixed number of rows -- of the order of 20 -- followed by a row saying how
-many are not shown, alongside the total. A namespace or a generated type can hold hundreds of children, so
-an uncapped list is unreadable and an uncapped payload unbounded.
+**Caps.** A node popup's column shows at most 20 rows, followed by a row saying how many are not shown out of how many
+there are -- `+ 5 more of 25`. A namespace or a generated type can hold hundreds of children, so an uncapped list is
+unreadable. The cap is the renderer's, so the model still holds every row; trimming the payload where it is built is the
+backend's own cap, and comes with it.
 
 **Closing.** A popup closes when the mouse leaves the graph, unless frozen or pinned, and when the element
 it describes leaves the graph -- which is what a state change that hides it does.

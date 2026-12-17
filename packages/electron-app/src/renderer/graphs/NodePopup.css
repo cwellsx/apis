@@ -1,0 +1,71 @@
+/* The rows of a node popup: the node's own row, then its children beside its calls. The box which holds them, and its
+   header's rule, are in Popup.css, which every popup shares. */
+
+/* the node itself: its icon, its label, and how many rows it stands for */
+.node-popup-header {
+  display: flex;
+  align-items: baseline;
+  column-gap: 0.35em;
+}
+
+/* the count is an annotation on the label rather than part of it, so it is not bold along with it */
+.node-popup-count {
+  font-weight: 400;
+  color: #5f6368;
+}
+
+/* The two columns are separate blocks, so that a long one does not pad the other with empty rows. The divider is the
+   border between them, and it belongs to the first one, so an only column has none. */
+.node-popup-columns {
+  display: flex;
+  column-gap: 0.75em;
+}
+
+.node-popup-children {
+  border-right: 1px solid lightgray;
+  padding-right: 0.75em;
+}
+
+/* one child: its icon, then its name */
+.node-popup-child {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.35em;
+  align-items: baseline;
+}
+
+/* one call: the arrow, the remote end's name, then its icon */
+.node-popup-call {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.35em;
+  align-items: baseline;
+}
+
+/* a fixed width, so that the names of a column line up whether their calls point right or left */
+.node-popup-arrow {
+  width: 1em;
+  text-align: center;
+}
+
+/* a name which is too long loses its tail, as an edge popup's destination does: the start of a qualified name is what
+   distinguishes it */
+.node-popup-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the rows a column left out, and how many there are */
+.node-popup-more {
+  color: #5f6368;
+}
+
+/* the icons: sized relative to the text, and sitting on its baseline. The ImageLibrary components have no default size,
+   so this is where they get one, as it is for an edge popup */
+.node-popup-header svg,
+.node-popup-child svg,
+.node-popup-call svg {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: text-bottom;
+}

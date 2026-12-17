@@ -43,7 +43,8 @@ views rather than as messages of their own.
 
 ### [graphs/](../../packages/electron-app/src/renderer/graphs/)
 
-`Graph.tsx` draws the SVG the backend rendered, and `EdgePopup.tsx` is the popup over it. The SVG is injected
+`Graph.tsx` draws the SVG the backend rendered and finds what the mouse is over; `Popup.tsx` is the one popup over it,
+showing the rows of `EdgePopup.tsx` or of `NodePopup.tsx`, whichever the mouse is on. The SVG is injected
 **inline** rather than referenced as an image, so CSS `:hover` applies to it -- which is what lets the popup
 appear without a round trip: everything it needs is already in the document.
 

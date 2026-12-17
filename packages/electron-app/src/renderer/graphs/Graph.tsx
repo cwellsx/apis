@@ -1,7 +1,7 @@
-import { EdgeInfo, EdgePopups, NodeId, textToNodeId } from "backend-ui";
+import { EdgePopups, NodeId, NodePopups, textToNodeId } from "backend-ui";
 import * as React from "react";
-import { EdgePopup } from "./EdgePopup";
 import { GraphElement, toGraphElement } from "./graphElement";
+import { HoveredPopup, Popup } from "./Popup";
 import { log } from "../log";
 import { OnGraphEvent } from "../onEvent";
 import { useKeyboard } from "../useKeyboard";
@@ -10,15 +10,13 @@ import { OnWheel } from "../useZoomPercent";
 type GraphProps = {
   svg: string;
   edgePopups?: EdgePopups;
+  nodePopups?: NodePopups;
   zoomPercent: number;
   onWheelZoomPercent: OnWheel;
   onGraphEvent: OnGraphEvent;
 };
 
-// the edge under the mouse: its id, which is the key of edgePopups, and the info to show in its popup
-type HoveredEdge = { edgeId: string; info: EdgeInfo };
-
-// how far the popup is kept from the mouse, so that it doesn't sit under the pointer
+// how far the popup is kept from the cursor or from the node it is anchored to, so that it sits under neither
 const popupOffset = 12;
 
 export const Graph: React.FunctionComponent<GraphProps> = (props: GraphProps) => {
@@ -27,7 +25,10 @@ export const Graph: React.FunctionComponent<GraphProps> = (props: GraphProps) =>
   const zoomPercent = props.zoomPercent;
   const keyboard = useKeyboard();
   const isFrozen = keyboard.shiftKey || keyboard.ctrlKey;
-  const [hoveredEdge, setHoveredEdge] = React.useState<HoveredEdge | undefined>(undefined);
+  const [hovered, setHovered] = React.useState<HoveredPopup | undefined>(undefined);
+  // the element a node popup is anchored to. Its rectangle is what positions the popup, and it is read after the popup
+  // renders rather than when the mouse moves, because the popup's own size is what says where it fits
+  const nodeElementRef = React.useRef<Element | null>(null);
 
   React.useEffect(() => {
     const svg = divRef.current?.querySelector("svg");
@@ -99,18 +100,23 @@ export const Graph: React.FunctionComponent<GraphProps> = (props: GraphProps) =>
     });
   };
 
-  const findHoveredEdge = (target: EventTarget): HoveredEdge | undefined => {
-    if (!(target instanceof Element)) return undefined;
-    const element = target.closest("[id]");
-    const graphElement = element ? toGraphElement(element) : undefined;
-    if (graphElement?.graphClass !== "edge") return undefined;
+  // An edge which has no entry in edgePopups is one whose bundle is not known, so it shows no popup at all; an entry whose
+  // labels are empty is different, since the header still shows the edge's own two nodes
+  const findHoveredEdge = (graphElement: GraphElement): HoveredPopup | undefined => {
+    if (graphElement.graphClass !== "edge") return undefined;
 
-    // an edge which has no entry here is one whose bundle is not known, so it shows no popup at all. An
-    // entry whose labels are empty is different: the header still shows the edge's own two nodes
     const info = props.edgePopups?.get(graphElement.id);
-    if (!info) return undefined;
+    return info ? { kind: "edge", id: graphElement.id, info } : undefined;
+  };
 
-    return { edgeId: graphElement.id, info };
+  // A node which can be opened or closed is emitted as a cluster while it is open, so both of GraphViz's classes are a
+  // node, and both carry the node's id. No entry means no popup, which is what every node of the references view and of
+  // the custom view has, since only the calls view has node popups.
+  const findHoveredNode = (graphElement: GraphElement): HoveredPopup | undefined => {
+    if (graphElement.graphClass !== "node" && graphElement.graphClass !== "cluster") return undefined;
+
+    const info = props.nodePopups?.get(graphElement.id);
+    return info ? { kind: "node", id: graphElement.id, info } : undefined;
   };
 
   const setPopupPosition = (clientX: number, clientY: number) => {
@@ -119,23 +125,50 @@ export const Graph: React.FunctionComponent<GraphProps> = (props: GraphProps) =>
     if (popup) popup.style.transform = `translate(${clientX + popupOffset}px, ${clientY + popupOffset}px)`;
   };
 
+  // A node has a rectangle, so its popup is anchored beside it rather than under the cursor -- which also keeps it off
+  // the node it describes. It is placed after it renders, since its own size is what says whether it fits to the right of
+  // the node or has to go to the left, and whether it fits below the top of the window; a layout effect places it before
+  // it is painted. An edge has no such rectangle -- its path spans the graph -- so its popup follows the cursor instead.
+  React.useLayoutEffect(() => {
+    const element = nodeElementRef.current;
+    const popup = popupRef.current;
+    if (hovered?.kind !== "node" || !element || !popup) return;
+
+    const node = element.getBoundingClientRect();
+    const size = popup.getBoundingClientRect();
+    const fitsRight = node.right + popupOffset + size.width <= window.innerWidth;
+    const left = fitsRight ? node.right + popupOffset : node.left - popupOffset - size.width;
+    const top = Math.max(popupOffset, Math.min(node.top, window.innerHeight - size.height - popupOffset));
+
+    popup.style.transform = `translate(${left}px, ${top}px)`;
+    // the zoom changes the node's rectangle without the mouse moving, so the popup is placed again when it changes
+  }, [hovered, zoomPercent]);
+
   const onMouseMove = (e: React.MouseEvent) => {
     // while a modifier key is held an existing popup is frozen: it neither moves nor changes, so that
-    // the mouse can travel from the edge to the popup itself
-    if (isFrozen && hoveredEdge) return;
+    // the mouse can travel from the element to the popup itself
+    if (isFrozen && hovered) return;
 
-    setPopupPosition(e.clientX, e.clientY);
+    const element = e.target instanceof Element ? e.target.closest("[id]") : null;
+    const graphElement = element ? toGraphElement(element) : undefined;
 
-    const next = findHoveredEdge(e.target);
-    // the popup changes only when the hovered edge changes
-    if (next?.edgeId === hoveredEdge?.edgeId) return;
+    // an edge is the thinner target of the two, and easy to miss, so it is the one a popup is shown for when the mouse is
+    // over both -- which is what happens wherever an edge crosses a node
+    const next = graphElement ? (findHoveredEdge(graphElement) ?? findHoveredNode(graphElement)) : undefined;
 
-    setHoveredEdge(next);
+    // an edge popup follows the cursor, so it is positioned on every move, whether or not it changed
+    if (next?.kind === "edge") setPopupPosition(e.clientX, e.clientY);
+
+    // the popup changes only when what is under the mouse changes, so moving within one node does not re-render it
+    if (next?.kind === hovered?.kind && next?.id === hovered?.id) return;
+
+    nodeElementRef.current = next?.kind === "node" ? element : null;
+    setHovered(next);
   };
 
   const onMouseLeave = () => {
     // a frozen popup outlives the mouse leaving the graph, otherwise it could never be reached
-    if (!isFrozen) setHoveredEdge(undefined);
+    if (!isFrozen) setHovered(undefined);
   };
 
   return (
@@ -150,7 +183,7 @@ export const Graph: React.FunctionComponent<GraphProps> = (props: GraphProps) =>
         onClick={onClick}
       ></div>
       <div className="zoom bottom">{`${props.zoomPercent}%`}</div>
-      <EdgePopup divRef={popupRef} info={hoveredEdge?.info} />
+      <Popup divRef={popupRef} hovered={hovered} />
     </>
   );
 };

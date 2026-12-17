@@ -2,13 +2,6 @@
 
 ## Now
 
-Tidy
-
-- Is EdgeInfo sorted?
-- Move NodePopups construction to new source file
-- Why reference TESTING in root README
-- Remove "Documentation is obsolete" from ROADMAP
-
 New features
 
 - Popup for nodes
@@ -31,26 +24,6 @@ Implement "progressive open" filter on a node
 - Allow progressive open i.e. open all edges of specific node
 - Requires prior knowledge of which nodes have external edges
 
-Ancestry
-
-- Implement the change described in ANCESTORS-KIND-PLAN.md
-- Probably option B to begin
-  - Clustered namespaces
-  - Descendants of clustered namespaces
-  - Clustered types
-  - Descendants of clustered types
-- Capture existing behavior before starting, for regression tests
-
-Tests
-
-- Capture some further details for regression testing e.g.
-  - Popup details
-  - Whether each node is visible
-- Modify the test utilities and write new test suites
-  - New test suites meaning new sequences of action to test end states
-  - Regression testing means capturing and version controlling data
-  - Normally an assert on state is enough but I might want to see state too
-
 How to format the tooltip:
 
 - Group by -- source, destination, none
@@ -62,6 +35,7 @@ How to format the tooltip:
 ## Chores
 
 - Don't call getAllFromCoreJson except when writing to SQL
+- Remove "Documentation is obsolete" from ROADMAP
 
 ## Near term
 

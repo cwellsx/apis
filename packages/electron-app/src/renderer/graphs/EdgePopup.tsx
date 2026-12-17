@@ -3,7 +3,7 @@ import * as React from "react";
 import { toNodeIcon } from "../nodeIcon";
 import "./EdgePopup.css";
 
-type EdgePopupProps = { divRef: React.Ref<HTMLDivElement>; info: EdgeInfo | undefined };
+type EdgePopupProps = { info: EdgeInfo };
 
 // the same identity as an edge id in the SVG: the ids of the two nodes, joined
 const pairKey = (pair: EdgeLabels): string =>
@@ -44,7 +44,7 @@ const PopupRow: React.FunctionComponent<PopupRowProps> = (props: PopupRowProps) 
 );
 
 const rowClass = (props: PopupRowProps): string =>
-  ["edge-popup-row", props.isHeader && "edge-popup-header"].filter(Boolean).join(" ");
+  ["edge-popup-row", props.isHeader && "popup-header edge-popup-header"].filter(Boolean).join(" ");
 
 // The kind most of a column's labels are, which is the one the corner shows: the labels of any other kind are the
 // exceptions, and each carries its own icon between its text and the arrow. Unconditional for now -- a rule which
@@ -55,13 +55,11 @@ const defaultType = (labels: Label[]): AnyNodeType | undefined => {
   return [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
 };
 
-// The popup is never unmounted: it is hidden with display instead, so that its ref is always valid and
-// Graph can position it imperatively on every mouse move (writing transform, without re-rendering).
-// That is why both branches below return the same div.
-export const EdgePopup: React.FunctionComponent<EdgePopupProps> = (props: EdgePopupProps) => {
+// The rows of an edge popup: the edge's own two nodes as the first row -- which the shared `.popup-header` makes bold and
+// rules off -- then one row per pair of its bundle, one level down. The box which holds them, and the decision to show
+// it, belong to Popup and Graph.
+export const EdgePopupContent: React.FunctionComponent<EdgePopupProps> = (props: EdgePopupProps) => {
   const info = props.info;
-  if (!info) return <div className="edge-popup" ref={props.divRef} style={{ display: "none" }} />;
-
   const clientType = defaultType(info.labels.map((pair) => pair.client));
   const serverType = defaultType(info.labels.map((pair) => pair.server));
 
@@ -69,7 +67,7 @@ export const EdgePopup: React.FunctionComponent<EdgePopupProps> = (props: EdgePo
   // icons say what kind most of each column's labels are -- out of the flow, on the header's bottom edge, so that a
   // column of one kind is not a column of identical icons and the table itself is unchanged.
   return (
-    <div className="edge-popup" ref={props.divRef} style={{ display: "block" }}>
+    <>
       <PopupRow
         source={info.nodes.client.label}
         destination={info.nodes.server.label}
@@ -88,6 +86,6 @@ export const EdgePopup: React.FunctionComponent<EdgePopupProps> = (props: EdgePo
           destinationException={pair.server.type === serverType ? undefined : toNodeIcon(pair.server.type)}
         />
       ))}
-    </div>
+    </>
   );
 };

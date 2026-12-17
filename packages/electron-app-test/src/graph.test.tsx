@@ -1,5 +1,16 @@
 import { fireEvent, render, within } from "@testing-library/react";
-import { AnyNodeType, EdgeInfo, EdgePopups, GraphEvent, Node, NodeType, textToNodeId } from "backend-ui";
+import {
+  AnyNodeType,
+  EdgeInfo,
+  EdgePopups,
+  GraphEvent,
+  Label,
+  Node,
+  NodeInfo,
+  NodePopups,
+  NodeType,
+  textToNodeId,
+} from "backend-ui";
 import * as React from "react";
 import { Graph } from "../../electron-app/src/renderer/graphs";
 
@@ -13,6 +24,7 @@ const svg = `
       <polygon points="20,20 30,20 30,30 20,30"/>
       <g id="1000" class="node collapsible"><polygon points="22,22 28,22 28,28 22,28"/></g>
     </g>
+    <g id="2000" class="node leaf"><polygon points="60,0 70,0 70,10 60,10"/></g>
     <g id="1073741825||1073741828" class="edge">
       <polygon class="hit-edge" points="10,10 90,40 89,41 11,11" data-from-id="1073741825||1073741828"/>
       <path d="M10,10 L90,40"/>
@@ -38,6 +50,8 @@ const leafNodeId = "1073741828";
 const noDataEdgeId = "1073741828||1073741825";
 // this edge's entry has no pairs, as an edge to a method has: nothing is one level below a method
 const emptyEdgeId = "1073741825||1073741829";
+// a node whose popup holds more rows than one column shows
+const bigNodeId = "2000";
 
 // a node of the kind which one end of an edge can be
 const makeNode = (label: string, nodeId: string, type: AnyNodeType): Node => ({
@@ -78,6 +92,54 @@ const edgePopups: EdgePopups = new Map<string, EdgeInfo>([
   ],
 ]);
 
+const makeLabel = (label: string, nodeId: string, type: AnyNodeType): Label => ({
+  label,
+  nodeId: textToNodeId(nodeId),
+  type,
+});
+
+// The child rows and call rows of a node popup, in the order the backend sorts them: children by type then name, calls by
+// direction then type then name -- so a call pointing left, which the node is the server of, comes first
+const nodePopups: NodePopups = new Map<string, NodeInfo>([
+  [
+    clusterId,
+    {
+      node: makeLabel("Core", clusterId, NodeType.Assembly),
+      children: [makeLabel("LoadAssemblies", insideClusterId, NodeType.Method)],
+      calls: [],
+    },
+  ],
+  [
+    insideClusterId,
+    {
+      node: makeLabel("LoadAssemblies", insideClusterId, NodeType.Method),
+      children: [makeLabel("ReadFile", "3000", NodeType.Method)],
+      calls: [
+        { ...makeLabel("Core.Program", "3001", NodeType.Type), direction: "left" },
+        { ...makeLabel("Mono.Cecil", "3002", NodeType.Assembly), direction: "right" },
+      ],
+    },
+  ],
+  [
+    leafNodeId,
+    {
+      node: makeLabel("Mono.Cecil", leafNodeId, NodeType.Assembly),
+      children: [],
+      calls: [{ ...makeLabel("Core", nodeId, NodeType.Assembly), direction: "left" }],
+    },
+  ],
+  [
+    bigNodeId,
+    {
+      node: makeLabel("Core.Generated", bigNodeId, NodeType.Namespace),
+      children: Array.from({ length: 25 }, (_, index) =>
+        makeLabel(`Child${index + 1}`, `${4000 + index}`, NodeType.Type)
+      ),
+      calls: [],
+    },
+  ],
+]);
+
 const onGraphEvent = vi.fn();
 
 beforeEach(() => onGraphEvent.mockClear());
@@ -89,6 +151,7 @@ const graph = (zoomPercent: number) => (
   <Graph
     svg={svg}
     edgePopups={edgePopups}
+    nodePopups={nodePopups}
     zoomPercent={zoomPercent}
     onWheelZoomPercent={vi.fn()}
     onGraphEvent={onGraphEvent}
@@ -104,8 +167,10 @@ const renderGraph = (zoomPercent = 100) => {
   const leaf = result.container.querySelector(`[id="${leafNodeId}"]`) as SVGElement;
   const cluster = result.container.querySelector(`[id="${clusterId}"]`) as SVGElement;
   const insideCluster = result.container.querySelector(`[id="${insideClusterId}"]`) as SVGElement;
-  const popup = result.container.querySelector(".edge-popup") as HTMLDivElement;
-  return { ...result, edge, noDataEdge, emptyEdge, node, leaf, cluster, insideCluster, popup };
+  const bigNode = result.container.querySelector(`[id="${bigNodeId}"]`) as SVGElement;
+  // one box serves both popups, so the kind is a class on it rather than a different element
+  const popup = result.container.querySelector(".popup") as HTMLDivElement;
+  return { ...result, edge, noDataEdge, emptyEdge, node, leaf, cluster, insideCluster, bigNode, popup };
 };
 
 test("shows each pair of the hovered edge's bundle as source, arrow and destination", () => {
@@ -135,13 +200,21 @@ test("shows the edge's own two nodes as a header, each named with its type's ico
   // kind of node it stands for, which the label on its own doesn't say
   const source = header.children[0] as HTMLElement;
   const destination = header.children[2] as HTMLElement;
-  expect(source.firstElementChild?.tagName.toLowerCase()).toBe("svg");
-  expect(source.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Assembly");
+  // the node's own icon, taken by position: the cells hold the corner annotation as well, which is a different icon
+  const sourceIcon = source.firstElementChild as SVGElement;
+  const destinationIcon = destination.lastElementChild as SVGElement;
+  expect(sourceIcon.tagName.toLowerCase()).toBe("svg");
+  expect(sourceIcon.getAttribute("aria-label")).toBe("Assembly");
   expect(within(source).getByText("Core")).toBeTruthy();
   expect(header.children[1].textContent).toBe("→");
   expect(within(destination).getByText("Mono.Cecil")).toBeTruthy();
-  expect(destination.lastElementChild?.tagName.toLowerCase()).toBe("svg");
-  expect(destination.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Assembly");
+  expect(destinationIcon.tagName.toLowerCase()).toBe("svg");
+  expect(destinationIcon.getAttribute("aria-label")).toBe("Assembly");
+
+  // the corners are the other kind of icon in a cell: each says what kind most of its column's labels are, which here
+  // are the pair's namespaces rather than the header's assemblies
+  expect(source.querySelector(".edge-popup-corner svg")?.getAttribute("aria-label")).toBe("Namespace");
+  expect(destination.querySelector(".edge-popup-corner svg")?.getAttribute("aria-label")).toBe("Namespace");
 
   // the pairs below the header are labels only, and this pair's kinds are the ones the corner shows, so the row has
   // no icons of its own
@@ -159,7 +232,7 @@ test("hides when a node is hovered, and shows nothing for an edge with no bundle
   fireEvent.mouseMove(edge, { clientX: 30, clientY: 40 });
   expect(popup.style.display).toBe("block");
 
-  // a node is not an edge, so hovering one of those hides the popup again
+  // this node has no entry in nodePopups, so hovering it hides the popup as an edge with no bundle does
   fireEvent.mouseMove(node, { clientX: 5, clientY: 5 });
   expect(popup.style.display).toBe("none");
 });
@@ -258,4 +331,120 @@ test("sends nothing when a leaf or an edge is clicked", () => {
   fireEvent.click(edge.firstElementChild as Element);
 
   expect(sentIds()).toEqual([]);
+});
+
+// a node's popup is its children in one column and its calls in the other, and the arrow on a call is the only thing
+// which says whether this node makes it or receives it
+test("shows a node's children and its calls, each call with the direction it points", () => {
+  const { insideCluster, popup } = renderGraph();
+
+  fireEvent.mouseMove(insideCluster.firstElementChild as Element, { clientX: 30, clientY: 40 });
+
+  expect(popup.style.display).toBe("block");
+  expect(popup.className).toContain("node-popup");
+
+  const header = popup.firstElementChild as HTMLDivElement;
+  expect(header.className).toContain("node-popup-header");
+  expect(within(header).getByText("LoadAssemblies")).toBeTruthy();
+  // the node's own icon says what kind of thing it is, as the header icons of an edge popup do
+  expect(header.querySelector("svg")?.getAttribute("aria-label")).toBe("Method");
+  // and the count is what the popup stands for: this node's one child
+  expect(header.querySelector(".node-popup-count")?.textContent).toBe("1");
+
+  const children = popup.querySelector(".node-popup-children") as HTMLDivElement;
+  expect(children.querySelectorAll(".node-popup-child")).toHaveLength(1);
+  const child = children.firstElementChild as HTMLDivElement;
+  expect(child.querySelector("svg")?.getAttribute("aria-label")).toBe("Method");
+  expect(within(child).getByText("ReadFile")).toBeTruthy();
+
+  const calls = popup.querySelector(".node-popup-calls") as HTMLDivElement;
+  const rows = [...calls.querySelectorAll(".node-popup-call")];
+  // the order is the backend's: a call this node is the server of points left, and comes first
+  expect(rows.map((row) => row.querySelector(".node-popup-arrow")?.textContent)).toEqual(["←", "→"]);
+  expect(rows.map((row) => row.querySelector(".node-popup-label")?.textContent)).toEqual([
+    "Core.Program",
+    "Mono.Cecil",
+  ]);
+  // a call's icon comes after its name, as an edge popup's destination icon does
+  expect(rows[1].lastElementChild?.getAttribute("aria-label")).toBe("Assembly");
+});
+
+test("shows a node's calls and no children when the node is a leaf", () => {
+  const { leaf, popup } = renderGraph();
+
+  fireEvent.mouseMove(leaf.firstElementChild as Element, { clientX: 30, clientY: 40 });
+
+  // a leaf has nothing below it, so there is no children column at all rather than an empty one
+  expect(popup.querySelector(".node-popup-children")).toBeNull();
+  expect(popup.querySelectorAll(".node-popup-call")).toHaveLength(1);
+  // and its count is its calls, which is all a leaf stands for
+  expect(popup.querySelector(".node-popup-count")?.textContent).toBe("1");
+});
+
+// an open node is emitted as a cluster, and the popup is found from the innermost element with an id: the cluster's own
+// box is one, and so is each node inside it
+test("shows an open node's popup from its cluster, and the inner node's from the node itself", () => {
+  const { cluster, insideCluster, popup } = renderGraph();
+
+  fireEvent.mouseMove(cluster.firstElementChild as Element, { clientX: 30, clientY: 40 });
+  expect(within(popup.firstElementChild as HTMLDivElement).getByText("Core")).toBeTruthy();
+
+  fireEvent.mouseMove(insideCluster.firstElementChild as Element, { clientX: 30, clientY: 40 });
+  expect(within(popup.firstElementChild as HTMLDivElement).getByText("LoadAssemblies")).toBeTruthy();
+});
+
+// one popup at a time: the node's replaces the edge's in the same box rather than being shown beside it
+test("shows one popup at a time, whichever kind was hovered last", () => {
+  const { edge, insideCluster, popup } = renderGraph();
+
+  fireEvent.mouseMove(edge, { clientX: 30, clientY: 40 });
+  expect(popup.className).toContain("edge-popup");
+
+  fireEvent.mouseMove(insideCluster.firstElementChild as Element, { clientX: 3, clientY: 4 });
+  expect(popup.className).toContain("node-popup");
+  expect(popup.className).not.toContain("edge-popup");
+  expect(popup.querySelector(".edge-popup-row")).toBeNull();
+});
+
+// A node popup is anchored to the node, so where the mouse is within the node says nothing about where the popup is.
+// jsdom has no layout, so the node's rectangle is all zeros: what matters is that the position does not come from the
+// mouse, which would be the mouse's position plus popupOffset
+test("anchors a node's popup to the node rather than to the cursor", () => {
+  const { insideCluster, popup } = renderGraph();
+
+  fireEvent.mouseMove(insideCluster.firstElementChild as Element, { clientX: 30, clientY: 40 });
+  expect(popup.style.transform).toBe("translate(12px, 12px)");
+
+  fireEvent.mouseMove(insideCluster.firstElementChild as Element, { clientX: 70, clientY: 20 });
+  expect(popup.style.transform).toBe("translate(12px, 12px)");
+});
+
+test("neither moves nor changes a node's popup while a modifier key is held", () => {
+  const { insideCluster, leaf, popup } = renderGraph();
+
+  fireEvent.mouseMove(insideCluster.firstElementChild as Element, { clientX: 30, clientY: 40 });
+  const transform = popup.style.transform;
+  const text = popup.textContent;
+
+  fireEvent.keyDown(document, { key: "Shift", shiftKey: true });
+
+  fireEvent.mouseMove(leaf.firstElementChild as Element, { clientX: 5, clientY: 5 });
+  expect(popup.textContent).toBe(text);
+  expect(popup.style.transform).toBe(transform);
+
+  // releasing the key lets the hover be found again, and the leaf has a popup of its own
+  fireEvent.keyUp(document, { key: "Shift" });
+  fireEvent.mouseMove(leaf.firstElementChild as Element, { clientX: 5, clientY: 5 });
+  expect(popup.querySelector(".node-popup-children")).toBeNull();
+  expect(within(popup).getByText("Mono.Cecil")).toBeTruthy();
+});
+
+// a namespace or a generated type can hold hundreds of children, so a column shows the first of them and counts the rest
+test("shows at most 20 rows of a column, then how many it left out", () => {
+  const { bigNode, popup } = renderGraph();
+
+  fireEvent.mouseMove(bigNode.firstElementChild as Element, { clientX: 30, clientY: 40 });
+
+  expect(popup.querySelectorAll(".node-popup-child")).toHaveLength(20);
+  expect(popup.querySelector(".node-popup-more")?.textContent).toBe("+ 5 more of 25");
 });

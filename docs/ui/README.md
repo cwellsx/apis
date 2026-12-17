@@ -121,7 +121,7 @@ The first three are done: clicks reach the backend (`toGraphElement` reads the `
 accepts `cluster` as well as `node` and `edge`), and `Graph.css` is gone -- the style `insertSvgMap` injects
 now sets `cursor: default` and `pointer-events` instead.
 
-1. **Popups can be entered.** `EdgePopup.css` sets `pointer-events: none`, with a comment saying it has to
+1. **Popups can be entered.** `Popup.css` sets `pointer-events: none`, with a comment saying it has to
    become `auto` once the popup is interactive -- which the freeze-on-modifier-key behaviour makes possible.
 
 ## Open items

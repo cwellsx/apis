@@ -210,6 +210,7 @@ const App: React.FunctionComponent = () => {
       <Graph
         svg={image.svg}
         edgePopups={image.edgePopups}
+        nodePopups={image.nodePopups}
         zoomPercent={zoomPercent}
         onWheelZoomPercent={onWheelZoomPercent}
         onGraphEvent={onGraphEvent}
