@@ -48,7 +48,7 @@ export const createDotnetViewState = (
   const dbItemTree = createDbItemTree(tables.groups.selectAll(), dbAssemblies, options, leafType);
   const dbViewState = createDbViewState(tables, viewId);
   const dbCalls = createDbCalls(tables);
-  const dbArgs = createDbArgs(tables);
+  const dbArgs = createDbArgs(tables, options);
   const itemLabels = createItemLabels(tables);
 
   const itemStates = createItemStates(tables, dbItemTree, dbViewState, viewId);

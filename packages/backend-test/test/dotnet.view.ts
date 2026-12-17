@@ -147,6 +147,8 @@ describe("testViewStates", function () {
               clusterNamespaces: variant.clusterNamespaces,
               // the clustered run clusters both, so that one baseline covers both options
               clusterTypes: variant.clusterNamespaces,
+              // the argument edges are part of what the view draws by default, so every variant draws them
+              typeArguments: true,
             });
             viewState.resetNodeStates();
           });
@@ -262,7 +264,11 @@ describe("testViewStates", function () {
       let suffix = 0;
 
       before(function () {
-        viewState = createViewState("references", { clusterNamespaces: false, clusterTypes: false });
+        viewState = createViewState("references", {
+          clusterNamespaces: false,
+          clusterTypes: false,
+          typeArguments: false, // a references view draws references, so the option has nothing to act on
+        });
         viewState.resetNodeStates();
       });
 

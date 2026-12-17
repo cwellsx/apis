@@ -62,7 +62,6 @@ How to format the tooltip:
 ## Chores
 
 - Don't call getAllFromCoreJson except when writing to SQL
-- Add Type Arguments to DotnetOptions
 
 ## Near term
 

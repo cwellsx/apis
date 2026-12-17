@@ -21,12 +21,19 @@ const dotnetOptionProperties: { [K in keyof DotnetOptions]: ConfigurationPropert
     markdownDescription:
       "When enabled, a type nested in another is a node within it: `Foo.Bar` is a node within `Foo`. When disabled, both are nodes of their namespace.",
   },
+  typeArguments: {
+    type: "boolean",
+    default: defaultDotnetOptions.typeArguments,
+    markdownDescription:
+      "When enabled, a call to a generic method is also drawn to the types it was instantiated with: `Deserialize<List<Order>>` to `Order`, and a call to `Add` on a `Bucket<Order>` to `Order` as well. When disabled, every edge is a call.",
+  },
 };
 
 // Which group each option belongs to: exhaustive over the fields of DotnetOptions, like the properties above
 const dotnetOptionGroups: { [K in keyof DotnetOptions]: string } = {
   clusterNamespaces: "Progressive Reveal",
   clusterTypes: "Progressive Reveal",
+  typeArguments: "Edges",
 };
 
 // The groups, in the order in which their first option appears above

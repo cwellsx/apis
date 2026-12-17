@@ -41,7 +41,7 @@ The aggregation a view shows is done when the view is built:
 
 - `createDbItemTree` shapes the tree, from the groups down to the methods, so that every item carries its parent link;
 - `getEdges` rolls a call up to the nearest node drawn above each of its two endpoints, which is what makes an edge between two collapsed namespaces the bundle of the calls between their types;
-- `createDbArgs` adds the second kind of edge, a call which is also a use of the type it was made through;
+- `createDbArgs` adds the second kind of edge, a call which is also a use of the type it was made through -- when the view's `typeArguments` option is on, which is `ui/TYPE-ARGUMENTS.md`;
 - `getNodePopups` reads the same bundle from the other side, and `createItemLabels` names a row in full from `fullNames`.
 
 A query may therefore not assume that whatever is below a node has a row of its own.

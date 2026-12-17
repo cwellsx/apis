@@ -47,8 +47,8 @@ GraphViz's own `class` is what identifies an element; extra classes may be added
 hides nodes, and it is the only place a hidden node remains reachable.
 
 **Options** -- the Options tab. The settings which belong to no node: the app's own (zoom, font size), and
-those of the view which is selected (the dotnet view's `clusterNamespaces` and `clusterTypes`, so far). The
-panel is given a schema per source -- the shape VS Code describes an extension's settings in -- and reports an
+those of the view which is selected (the dotnet view's `clusterNamespaces`, `clusterTypes` and
+`typeArguments`, so far). The panel is given a schema per source -- the shape VS Code describes an extension's settings in -- and reports an
 edit rather than applying it: the app stores it and sends it back, so the panel always shows what was last
 stored. Which groups are open is the window's own state, and is not stored.
 
