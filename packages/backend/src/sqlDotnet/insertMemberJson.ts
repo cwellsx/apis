@@ -1,6 +1,8 @@
 import * as Dotnet from "../contracts-dotnet";
 import { WithoutNameAndMetadataToken } from "./schemaMemberJson";
 
+export * from "./schemaMemberJson";
+
 export const getFieldMemberJson = (value: Dotnet.FieldMember): WithoutNameAndMetadataToken<Dotnet.FieldMember> => ({
   fieldType: value.fieldType,
   access: value.access,

@@ -1,7 +1,7 @@
 import type { AnyLeafType, Node, Parent } from "../contracts-ui";
 import { isMixed, isVisibleOrMixed, nodeIdToText, textToNodeId } from "../contracts-ui";
-import type { Id } from "../sqlDotnet2";
-import { anyIdToText, IdAny } from "../sqlDotnet2";
+import type { Id } from "../sqlDotnet";
+import { anyIdToText, IdAny } from "../sqlDotnet";
 import type { ItemStates } from "./createItemStates";
 import type { DbItem, DbItemTree } from "./dbTypes";
 

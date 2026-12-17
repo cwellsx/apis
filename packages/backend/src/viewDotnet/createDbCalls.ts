@@ -1,5 +1,5 @@
-import type { Id, Sql } from "../sqlDotnet2";
-import { zero } from "../sqlDotnet2";
+import type { Id, Sql } from "../sqlDotnet";
+import { zero } from "../sqlDotnet";
 import { getOrSet } from "../utils";
 import type { DbCall, DbCalls, DbIntraCall } from "./dbTypes";
 

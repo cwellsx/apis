@@ -1,5 +1,8 @@
-import { SqlTable } from "sqlio";
+import { SqlDatabase, SqlTable } from "sqlio";
 import { jsonParse } from "../utils";
+
+// the name of the table the configuration is kept in, which is why this module names it and tableNames lists it
+export const configTableName = "configKvps";
 
 // the keys which every configuration has, whatever its own keys are
 type ConfigKeys = "when" | "options";
@@ -49,23 +52,29 @@ export const optionsT = <TOptions extends object, T extends string>(
   return { getOptions, setOptions };
 };
 
-// example of how to extend this
-
-type ConfigKeysTheme = UnionT<"theme" | "layout">;
-type ConfigKvpTheme = ConfigKvpT<"theme" | "layout">;
-type ConfigMore = ConfigT<ConfigKeysTheme> & {
-  getTheme: () => "light" | "dark" | undefined;
-  setTheme: (value: "light" | "dark") => void;
-  getLayout: () => "simple" | "complex" | undefined;
-  setLayout: (value: "simple" | "complex") => void;
+export type ConfigTablesT<TConfigKeys extends string, TConfig extends ConfigT<TConfigKeys>, TOptions extends object> = {
+  configKvps: SqlTable<ConfigKvpT<TConfigKeys>>;
+  config: TConfig;
+  getOptions: () => TOptions;
+  setOptions: (value: TOptions) => void;
 };
-export const configTheme = (table: SqlTable<ConfigKvpTheme>): ConfigMore => {
-  const base = configT<"theme" | "layout">(table);
-  return {
-    ...base,
-    getTheme: () => base.getConfig("theme") as "light" | "dark" | undefined,
-    setTheme: (value: "light" | "dark") => base.setConfig("theme", value),
-    getLayout: () => base.getConfig("layout") as "simple" | "complex" | undefined,
-    setLayout: (value: "simple" | "complex") => base.setConfig("layout", value),
-  };
+
+// The table, the config on top of it and the options it keeps, which is all the old schema module did for the
+// configuration -- without the fan-out over every table of the database that came with it.
+export const configTablesT = <
+  TConfigKeys extends string,
+  TConfig extends ConfigT<TConfigKeys>,
+  TOptions extends object,
+>(
+  db: SqlDatabase,
+  zeroConfig: ConfigKvpT<TConfigKeys>,
+  newConfig: (table: SqlTable<ConfigKvpT<TConfigKeys>>) => TConfig,
+  defaultOptions: TOptions
+): ConfigTablesT<TConfigKeys, TConfig, TOptions> => {
+  const configKvps = db.newSqlTable(configTableName, "key", zeroConfig);
+
+  const config = newConfig(configKvps);
+  const { getOptions, setOptions } = optionsT(configKvps, defaultOptions);
+
+  return { configKvps, config, getOptions, setOptions };
 };

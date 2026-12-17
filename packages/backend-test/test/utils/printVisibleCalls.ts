@@ -40,7 +40,6 @@ export const printVisibleCalls = (graphNodes: GraphNodes, includeTokens = true):
     (x, y) => compareOrdinal(x.nameLine, y.nameLine) || compareOrdinal(x.tokenLine, y.tokenLine)
   );
 
-  // the tokens are the node ids, which the two implementations format differently, so a comparison of their output is
-  // of the names alone
+  // the tokens are the node ids -- comparison of their output is of the names alone
   return includeTokens ? sorted.flatMap((row) => [row.nameLine, row.tokenLine]) : sorted.map((row) => row.nameLine);
 };

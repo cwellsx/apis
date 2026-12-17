@@ -4,14 +4,14 @@ import * as fs from "fs";
 import * as path from "path";
 import { AnyNodeType, Node, NodeType, RootNodeType } from "sut/contracts-ui";
 import { createImage } from "sut/image/renderImage";
-import type { ViewType } from "sut/sqlDotnet2";
-import type { Tables } from "sut/sqlDotnet2/schema";
+import type { ViewType } from "sut/sqlDotnet";
+import type { Tables } from "sut/sqlDotnet/schema";
 import type { GraphNodes, ViewState } from "sut/types";
 import { stringify } from "sut/utils";
-import { createDotnetViewState } from "sut/viewDotnet2/createDotnetViewState";
+import { createDotnetViewState } from "sut/viewDotnet/createDotnetViewState";
 import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
-import { createDotnetTables2 } from "./utils/createDotnetTables";
+import { createDotnetTables } from "./utils/createDotnetTables";
 import { fileRead, fileWrite, pathExists } from "./utils/file";
 import { dirSnapshots, fileExample, outputViewState } from "./utils/paths";
 import { printEdgePopups, type RequestedEdge } from "./utils/printEdgePopups";
@@ -115,7 +115,7 @@ describe("testViewStates", function () {
   this.timeout(60000);
 
   before(async function () {
-    tables = await createDotnetTables2(false); // runs once
+    tables = await createDotnetTables(false); // runs once
     // A run of the scenario is the only source of its folder's files. Emptying it first is what makes that true even when a step is
     // renamed or removed: otherwise the earlier run's files sit beside the new ones and read as output
     outputViewState.reset();

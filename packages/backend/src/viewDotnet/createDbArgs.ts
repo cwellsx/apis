@@ -1,5 +1,5 @@
-import type { Id, Sql } from "../sqlDotnet2";
-import { IdTest, zero } from "../sqlDotnet2";
+import type { Id, Sql } from "../sqlDotnet";
+import { IdTest, zero } from "../sqlDotnet";
 import { getOrSet } from "../utils";
 import type { DbArg, DbArgs, DbIntraArg } from "./dbTypes";
 

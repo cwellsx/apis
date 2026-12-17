@@ -1,6 +1,6 @@
-import { toBoolean } from "../sqlCommon2";
-import type { Id, Sql } from "../sqlDotnet2";
-import { IdAny } from "../sqlDotnet2";
+import { toBoolean } from "../sqlCommon";
+import type { Id, Sql } from "../sqlDotnet";
+import { IdAny } from "../sqlDotnet";
 import { getOrSet } from "../utils";
 import type { DbBooleans, DbViewState } from "./dbTypes";
 

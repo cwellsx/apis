@@ -1,5 +1,5 @@
 import * as Dotnet from "../contracts-dotnet";
-import * as SqlCommon from "../sqlCommon2";
+import * as SqlCommon from "../sqlCommon";
 import { assert, findLongestPrefix, getOrSet, getOrThrow } from "../utils";
 import * as IdCast from "./idCast";
 import * as IdTest from "./idTest";

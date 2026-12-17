@@ -1,8 +1,8 @@
 import { assert, log } from "backend-api";
 import { defaultDotnetOptions } from "backend-config";
-import type { Tables } from "sut/sqlDotnet2/schema";
-import { createDotnetViewState } from "sut/viewDotnet2/createDotnetViewState";
-import { createDotnetTables2 } from "./utils/createDotnetTables";
+import type { Tables } from "sut/sqlDotnet/schema";
+import { createDotnetViewState } from "sut/viewDotnet/createDotnetViewState";
+import { createDotnetTables } from "./utils/createDotnetTables";
 import { fileDbJsonl, fileLoaded } from "./utils/paths";
 import { printTestLines } from "./utils/printTestLines";
 import { rowsToJsonL } from "./utils/toJsonL";
@@ -93,12 +93,12 @@ const getAssemblySizes = (tables: Tables): AssemblySizes[] => {
 describe("dotnet.load", () => {
   // the cold path: the insert is what writes the schema from the JSON which `Core.exe` produced
   it("builds the database from the JSON", async () => {
-    const tables = await createDotnetTables2(true);
+    const tables = await createDotnetTables(true);
     tables.close();
   });
 
   it("full names", async () => {
-    const tables = await createDotnetTables2(false);
+    const tables = await createDotnetTables(false);
     try {
       const { fullNames, items } = getFullNameCounts(tables);
       log(`full names: ${fullNames} names for ${items} items`);
@@ -116,7 +116,7 @@ describe("dotnet.load", () => {
   });
 
   it("calls", async () => {
-    const tables = await createDotnetTables2(false);
+    const tables = await createDotnetTables(false);
     try {
       log(`calls: ${assertCalls(tables)} method-level rows`);
     } finally {
@@ -125,7 +125,7 @@ describe("dotnet.load", () => {
   });
 
   it("assembly sizes", async () => {
-    const tables = await createDotnetTables2(false);
+    const tables = await createDotnetTables(false);
     try {
       const sizes = getAssemblySizes(tables);
 
@@ -155,7 +155,7 @@ describe("dotnet.load", () => {
   });
 
   it("nested types", async () => {
-    const tables = await createDotnetTables2(false);
+    const tables = await createDotnetTables(false);
     try {
       const assembly = tables.assemblies.selectOne({ name: "Core" });
       assert(!!assembly);
@@ -178,7 +178,7 @@ describe("dotnet.load", () => {
   });
 
   it("view state", async () => {
-    const tables = await createDotnetTables2(false);
+    const tables = await createDotnetTables(false);
     try {
       const view = tables.views.selectOne({ viewType: "calls" });
       assert(!!view);

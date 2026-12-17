@@ -1,6 +1,6 @@
 import type { EdgeId, EdgeLabels, EdgePopups, Node } from "../contracts-ui";
 import { isParent, nodeIdToText } from "../contracts-ui";
-import { anyIdToText, Id, IdAny } from "../sqlDotnet2";
+import { anyIdToText, Id, IdAny } from "../sqlDotnet";
 import { nodeIdsToEdgeId, nodeIdTextToEdgeIdText } from "../types";
 import { assert, compareOrdinal, getOrSet, getOrThrow, isDefined } from "../utils";
 import type { ItemLabels } from "./createItemLabels";

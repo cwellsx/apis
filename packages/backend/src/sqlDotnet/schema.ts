@@ -1,47 +1,47 @@
 import { SqlDatabase, SqlTable } from "sqlio";
 import type { DotnetOptions } from "../contracts-config";
 import { defaultDotnetOptions } from "../contracts-config";
-import { Id, IdMake, IdView, zero } from "../id";
-import type { ConfigKvpT, ConfigT } from "../sqlCommon";
-import { configT, SqlCommon } from "../sqlCommon";
+import * as SqlCommon from "../sqlCommon";
 import { log } from "../utils";
+import type * as IdAny from "./idAny";
+import { makeGroupId, zero } from "./idCast";
+import type * as Id from "./idTypes";
+import { textToViewId, viewIdToText } from "./idView";
 import { MembersJson } from "./schemaMemberJson";
 import { ViewType } from "./viewType";
 
-const schemaVersion = 11;
+const schemaVersion = 1;
 
 // config
 
 type ConfigKeys = "viewId";
-type ConfigKvps = ConfigKvpT<ConfigKeys>;
-type Config = ConfigT<"viewId"> & { getViewId: () => Id.ViewId | undefined; setViewId: (value: Id.ViewId) => void };
+type ConfigKvps = SqlCommon.ConfigKvpT<ConfigKeys>;
+type Config = SqlCommon.ConfigT<"viewId"> & {
+  getViewId: () => Id.ViewId | undefined;
+  setViewId: (value: Id.ViewId) => void;
+};
 const newConfig = (table: SqlTable<ConfigKvps>): Config => {
-  const base = configT<"viewId">(table);
+  const base = SqlCommon.configT<"viewId">(table);
   return {
     ...base,
-    getViewId: () => IdView.textToViewId(base.getConfig("viewId")),
-    setViewId: (value: Id.ViewId) => base.setConfig("viewId", IdView.viewIdToText(value)),
+    getViewId: () => textToViewId(base.getConfig("viewId")),
+    setViewId: (value: Id.ViewId) => base.setConfig("viewId", viewIdToText(value)),
   };
 };
 
-// Ancestor
+export type Group = { id: Id.GroupId; name: string; isMicrosoft: SqlCommon.Boolean };
+const zeroGroup: Group = { id: zero.groupId, name: "foo", isMicrosoft: SqlCommon.fromBoolean(false) };
+export const netFrameworkGroup: Group = {
+  id: makeGroupId(0),
+  name: ".NET Framework",
+  isMicrosoft: SqlCommon.fromBoolean(true),
+};
 
-export type Ancestor = SqlCommon.AncestorT<Id.AnyBigId>;
+// A node in the state tables:
 
-// Parent
+export type NodeStateRow = IdAny.AnyId & { viewId: Id.ViewId; isTrue: SqlCommon.Boolean };
 
-// The kinds are bits, so that a query can ask for one kind or for several with a single parameter: the popup asks
-// for the direct children of a node, and for the namespaces clustered into it as well when the option is on.
-export const ParentKind = { Direct: 1n, ClusteredNamespace: 2n, ClusteredType: 4n } as const;
-export type ParentKind = (typeof ParentKind)[keyof typeof ParentKind];
-
-// a node and one of the things inside it, one level down: a namespace's types, a type's methods, an assembly's
-// namespaces, and -- when the namespaces are clustered -- a namespace's declaring namespace
-export type Parent = { parentId: Id.AnyBigId; childId: Id.AnyBigId; kind: ParentKind };
-
-// Caution -- don't use AnyId which is a mixture of bigint and number types
-
-// a field which can be null is a nullable column of its table: see the nullable options in newTables
+// .NET types
 
 export type Assembly = { id: Id.AssemblyId; name: string; isMicrosoft: SqlCommon.Boolean };
 export type Namespace = {
@@ -58,28 +58,81 @@ export type TypeName = {
   name: string;
   declaringTypeId: Id.TypeDefId | null;
 };
-export type Member = { id: Id.MemberId; typeId: Id.TypeDefId; name: string; json: MembersJson };
+
+// CAUTION the MembersJson contains Dotnet.TypeId e.g. fieldType, eventHandlerType, propertyType etc.
+// currently this program doesn't display Member data -- these Dotnet types must be decoded before members are displayed
+export type Member = {
+  assemblyId: Id.AssemblyId;
+  id: Id.MemberId;
+  typeId: Id.TypeDefId;
+  name: string;
+  json: MembersJson;
+};
 
 export type Reference = { fromId: Id.AssemblyId; toId: Id.AssemblyId };
 
-export type MethodName = { id: Id.MethodDefId; typeId: Id.TypeDefId; name: string; returnTypeId: Id.TypeId };
+export type MethodName = {
+  assemblyId: Id.AssemblyId;
+  id: Id.MethodDefId;
+  typeId: Id.TypeDefId;
+  name: string;
+  returnTypeAssemblyId: Id.AssemblyId;
+  returnTypeId: Id.TypeId;
+};
 
-export type TypeSpec = { id: Id.TypeSpecId; resolvedId: Id.BaseTypeId; suffix: string | null };
-export type MethodSpec = { id: Id.MethodSpecId; resolvedId: Id.MethodDefId; declaringTypeSpecId: Id.TypeSpecId | null };
+export type TypeSpec = {
+  assemblyId: Id.AssemblyId;
+  id: Id.TypeSpecId;
+  resolvedAssemblyId: Id.AssemblyId;
+  resolvedId: Id.BaseTypeId;
+  suffix: string | null;
+};
+export type MethodSpec = {
+  assemblyId: Id.AssemblyId;
+  id: Id.MethodSpecId;
+  resolvedAssemblyId: Id.AssemblyId;
+  resolvedId: Id.MethodDefId;
+  declaringTypeSpecId: Id.TypeSpecId | null;
+};
 
 // SignatureTypes is used for generic type arguments, for method parameters, and for generic method arguments
-export type SignatureType = { ownerId: Id.AnyOwnerId; seqno: number; argumentId: Id.TypeId };
-export type GenericParam = { id: Id.GenericParamId; ownerId: Id.AnyDefId; seqno: number; name: string };
+export type SignatureType = {
+  assemblyId: Id.AssemblyId;
+  ownerId: Id.AnyOwnerId;
+  seqno: number;
+  argumentAssemblyId: Id.AssemblyId;
+  argumentId: Id.TypeId;
+};
 
-export type Decompiled = { id: Id.MethodDefId; asText: string };
-export type Call = { fromId: Id.CallFromId; toId: Id.CallToId };
+export type GenericParam = {
+  assemblyId: Id.AssemblyId;
+  id: Id.GenericParamId;
+  ownerId: Id.AnyDefId;
+  seqno: number;
+  name: string;
+};
 
-export type FullName = { id: Id.AnyBigId; fullName: string };
+export type Decompiled = { assemblyId: Id.AssemblyId; id: Id.MethodDefId; asText: string };
+export type Call = {
+  fromAssemblyId: Id.AssemblyId;
+  fromId: Id.MethodDefId;
+  toAssemblyId: Id.AssemblyId;
+  toId: Id.MethodDefId;
+  toSpecId: Id.MethodSpecId | Id.NullId;
+};
+
+export type FullName = { assemblyId: Id.AssemblyId; id: Id.AnyId; fullName: string };
 
 export type View = { id: Id.ViewId; viewType: ViewType; viewName: string };
 
 const tableNames = [
-  ...SqlCommon.tableNames,
+  ...SqlCommon.commonTableNames,
+
+  // the states of a view: they belong to no one table of the model, so they are named here as the config is
+  "isHidden",
+  "isExpanded",
+
+  "groups",
   "assemblies",
   "namespaces",
   "typeNames",
@@ -100,8 +153,6 @@ const tableNames = [
 
   "fullNames",
 
-  "parents",
-
   "views",
 ] as const;
 
@@ -121,31 +172,42 @@ type DotnetTableRowMap = {
   decompiled: Decompiled;
   calls: Call;
   fullNames: FullName;
-  parents: Parent;
+
+  isHidden: NodeStateRow;
+  isExpanded: NodeStateRow;
+
   views: View;
 };
 
-type Group = { id: Id.GroupId; name: string; isMicrosoft: SqlCommon.Boolean };
-const zeroGroup: Group = { id: zero.groupId, name: "foo", isMicrosoft: SqlCommon.fromBoolean(false) };
-export const netFrameworkGroup: Group = {
-  id: IdMake.makeGroupId(0),
-  name: ".NET Framework",
-  isMicrosoft: SqlCommon.fromBoolean(true),
-};
+// the rows of the tables the common constructors create, and of the groups, which this schema creates for itself:
+// they are written out here, since this source has exactly one of them
+type CommonTableRowMap = { configKvps: SqlCommon.ConfigKvpT<ConfigKeys>; groups: Group };
 
-type CommonType = SqlCommon.CommonTypesT<Id.AnyBigId, Id.GroupId, ConfigKeys, Config, Group, DotnetOptions>;
-
-type TableRowMap = CommonType["TableRowMap"] & DotnetTableRowMap;
+type TableRowMap = CommonTableRowMap & DotnetTableRowMap;
 
 type TableRow<K extends TableName> = TableRowMap[K];
 
-export type Tables = { [K in TableName]: SqlTable<TableRow<K>> } & CommonType["ExtraApis"] & { close: () => void };
+type CommonExtraApis = { config: Config; getOptions: () => DotnetOptions; setOptions: (value: DotnetOptions) => void };
+
+export type Tables = { [K in TableName]: SqlTable<TableRow<K>> } & CommonExtraApis & { close: () => void };
 
 export const dropTables = (db: SqlDatabase) => tableNames.forEach((tableName) => db.dropTable(tableName));
 
 export const deleteAllTables = (tables: Tables) => tableNames.forEach((tableName) => tables[tableName].deleteAll());
 
 const zeroViewType: ViewType = "calls";
+
+const zeroConfig: SqlCommon.ConfigKvpT<ConfigKeys> = { key: "when", value: "foo" };
+
+// a sample row for the state tables: the key is the view, the assembly and the node, and the value is one state of
+// that node in that view
+const zeroNodeState: NodeStateRow = {
+  // there are several distinct legal assemblyId-plus-id combinations ... this is one of them
+  assemblyId: zero.assemblyId,
+  id: zero.namespaceId,
+  viewId: zero.viewId,
+  isTrue: SqlCommon.fromBoolean(false),
+};
 
 const row: DotnetTableRowMap = {
   assemblies: { id: zero.assemblyId, name: "foo", isMicrosoft: 0 as SqlCommon.Boolean },
@@ -162,22 +224,69 @@ const row: DotnetTableRowMap = {
     namespaceId: zero.namespaceId,
     declaringTypeId: zero.typeDefId,
   },
-  members: { id: zero.memberId, typeId: zero.typeDefId, name: "foo", json: {} as MembersJson },
+  members: {
+    assemblyId: zero.assemblyId,
+    id: zero.memberId,
+    typeId: zero.typeDefId,
+    name: "foo",
+    json: {} as MembersJson,
+  },
 
   references: { fromId: zero.assemblyId, toId: zero.assemblyId },
 
-  methodNames: { id: zero.methodDefId, typeId: zero.typeDefId, name: "foo", returnTypeId: zero.typeId },
+  methodNames: {
+    assemblyId: zero.assemblyId,
+    id: zero.methodDefId,
+    typeId: zero.typeDefId,
+    name: "foo",
+    returnTypeAssemblyId: zero.assemblyId,
+    returnTypeId: zero.typeId,
+  },
 
-  typeSpecs: { id: zero.typeSpecId, resolvedId: zero.typeDefId, suffix: "foo" },
-  methodSpecs: { id: zero.methodSpecId, resolvedId: zero.methodDefId, declaringTypeSpecId: zero.typeSpecId },
-  signatureTypes: { ownerId: zero.typeSpecId, seqno: 0, argumentId: zero.typeId },
-  genericParams: { id: zero.genericParamId, ownerId: zero.typeDefId, seqno: 0, name: "foo" },
+  typeSpecs: {
+    assemblyId: zero.assemblyId,
+    id: zero.typeSpecId,
+    resolvedAssemblyId: zero.assemblyId,
+    resolvedId: zero.typeDefId,
+    suffix: "foo",
+  },
+  methodSpecs: {
+    assemblyId: zero.assemblyId,
+    id: zero.methodSpecId,
+    resolvedAssemblyId: zero.assemblyId,
+    resolvedId: zero.methodDefId,
+    declaringTypeSpecId: zero.typeSpecId,
+  },
+  signatureTypes: {
+    assemblyId: zero.assemblyId,
+    ownerId: zero.typeSpecId,
+    seqno: 0,
+    argumentAssemblyId: zero.assemblyId,
+    argumentId: zero.typeId,
+  },
+  genericParams: {
+    assemblyId: zero.assemblyId,
+    id: zero.genericParamId,
+    ownerId: zero.typeDefId,
+    seqno: 0,
+    name: "foo",
+  },
 
-  decompiled: { id: zero.methodDefId, asText: "foo" },
-  calls: { fromId: zero.methodDefId, toId: zero.methodId },
+  decompiled: { assemblyId: zero.assemblyId, id: zero.methodDefId, asText: "foo" },
 
-  fullNames: { id: zero.anyBigId, fullName: "foo" },
-  parents: { parentId: zero.anyBigId, childId: zero.anyBigId, kind: ParentKind.Direct },
+  calls: {
+    fromAssemblyId: zero.assemblyId,
+    fromId: zero.methodDefId,
+    toAssemblyId: zero.assemblyId,
+    toId: zero.methodId,
+    toSpecId: zero.methodSpecId,
+  },
+
+  fullNames: { assemblyId: zero.assemblyId, id: zero.anyId, fullName: "foo" },
+
+  isHidden: zeroNodeState,
+  isExpanded: zeroNodeState,
+
   views: { id: zero.viewId, viewType: zeroViewType, viewName: "foo" },
 };
 
@@ -194,28 +303,38 @@ export const createTables = (db: SqlDatabase): Tables => {
 };
 
 const newTables = (db: SqlDatabase): Tables => {
+  const common = SqlCommon.configTablesT(db, zeroConfig, newConfig, defaultDotnetOptions);
+  const groups = db.newSqlTable("groups", "id", zeroGroup);
+
+  // a state row is keyed by the view, the assembly and the node, so that a node can hold a different state in each view
+  const isHidden = db.newSqlTable("isHidden", ["viewId", "assemblyId", "id"], row.isHidden);
+  const isExpanded = db.newSqlTable("isExpanded", ["viewId", "assemblyId", "id"], row.isExpanded);
+
   const assemblies = db.newSqlTable("assemblies", "id", row.assemblies);
-  const namespaces = db.newSqlTable("namespaces", "id", row.namespaces, { nullable: ["declaringNamespaceId"] });
-  const typeNames = db.newSqlTable("typeNames", "id", row.typeNames, { nullable: ["namespaceId", "declaringTypeId"] });
-  const members = db.newSqlTable("members", "id", row.members);
+  const namespaces = db.newSqlTable("namespaces", ["assemblyId", "id"], row.namespaces, {
+    nullable: ["declaringNamespaceId"],
+  });
+  const typeNames = db.newSqlTable("typeNames", ["assemblyId", "id"], row.typeNames, {
+    nullable: ["namespaceId", "declaringTypeId"],
+  });
+  const members = db.newSqlTable("members", ["assemblyId", "id"], row.members);
 
   const references = db.newSqlTable("references", ["fromId", "toId"], row.references);
 
-  const methodNames = db.newSqlTable("methodNames", "id", row.methodNames);
+  const methodNames = db.newSqlTable("methodNames", ["assemblyId", "id"], row.methodNames);
 
-  const typeSpecs = db.newSqlTable("typeSpecs", "id", row.typeSpecs, { nullable: ["suffix"] });
-  const methodSpecs = db.newSqlTable("methodSpecs", "id", row.methodSpecs, { nullable: ["declaringTypeSpecId"] });
-  const signatureTypes = db.newSqlTable("signatureTypes", ["ownerId", "seqno"], row.signatureTypes);
-  const genericParams = db.newSqlTable("genericParams", ["id", "seqno"], row.genericParams);
-
-  const decompiled = db.newSqlTable("decompiled", "id", row.decompiled);
-  const calls = db.newSqlTable("calls", ["fromId", "toId"], row.calls, { index: ["fromId"] });
-
-  const fullNames = db.newSqlTable("fullNames", "id", row.fullNames);
-  const parents = db.newSqlTable("parents", ["parentId", "childId"], row.parents, {
-    index: ["parentId"],
-    check: "kind <> 0",
+  const typeSpecs = db.newSqlTable("typeSpecs", ["assemblyId", "id"], row.typeSpecs, { nullable: ["suffix"] });
+  const methodSpecs = db.newSqlTable("methodSpecs", ["assemblyId", "id"], row.methodSpecs, {
+    nullable: ["declaringTypeSpecId"],
   });
+  const signatureTypes = db.newSqlTable("signatureTypes", ["assemblyId", "ownerId", "seqno"], row.signatureTypes);
+  const genericParams = db.newSqlTable("genericParams", ["assemblyId", "id", "seqno"], row.genericParams);
+
+  const decompiled = db.newSqlTable("decompiled", ["assemblyId", "id"], row.decompiled);
+  const calls = db.newSqlTable("calls", ["fromAssemblyId", "fromId", "toAssemblyId", "toId", "toSpecId"], row.calls);
+
+  const fullNames = db.newSqlTable("fullNames", ["assemblyId", "id"], row.fullNames);
+
   const views = db.newSqlTable("views", "id", row.views);
 
   const close = () => {
@@ -224,7 +343,10 @@ const newTables = (db: SqlDatabase): Tables => {
   };
 
   return {
-    ...SqlCommon.newTables(db, zero.anyBigId, zeroGroup, newConfig, defaultDotnetOptions),
+    ...common,
+    groups,
+    isHidden,
+    isExpanded,
     assemblies,
     namespaces,
     typeNames,
@@ -238,7 +360,6 @@ const newTables = (db: SqlDatabase): Tables => {
     decompiled,
     calls,
     fullNames,
-    parents,
     views,
     close,
   };

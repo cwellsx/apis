@@ -1,8 +1,8 @@
 import type { SqlTable } from "sqlio";
 import { NodeType } from "../contracts-ui";
-import { fromBoolean } from "../sqlCommon2";
-import type { Id, Sql } from "../sqlDotnet2";
-import { anyIdToText, IdAny, IdTest, netFrameworkGroup, nullId } from "../sqlDotnet2";
+import { fromBoolean } from "../sqlCommon";
+import type { Id, Sql } from "../sqlDotnet";
+import { anyIdToText, IdAny, IdTest, netFrameworkGroup, nullId } from "../sqlDotnet";
 import { getOrSet, isDefined } from "../utils";
 import { createItemWalk } from "./createItemWalk";
 import { DbBooleans, DbItem, DbItemTree, DbViewState } from "./dbTypes";

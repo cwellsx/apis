@@ -1,5 +1,5 @@
 import { SqlDatabase, SqlTable } from "sqlio";
-import { Id, zero } from "../id";
+import { Id, zero } from "../id0";
 import { Boolean, fromBoolean, toBoolean } from "./sqlBoolean";
 
 export type NodeStatesT<T extends Id.AnyBigId | Id.AnyCustomId> = {

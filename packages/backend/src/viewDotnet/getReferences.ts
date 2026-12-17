@@ -1,5 +1,5 @@
 import type { EdgeId } from "../contracts-ui";
-import type { Sql } from "../sqlDotnet2";
+import type { Sql } from "../sqlDotnet";
 import { nodeIdsToEdgeId } from "../types";
 import type { Nodes } from "./getNodes";
 

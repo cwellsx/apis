@@ -1,9 +1,9 @@
 import { SqlDatabase, SqlTable } from "sqlio";
 import type { CustomOptions } from "../contracts-config";
 import { defaultCustomOptions } from "../contracts-config";
-import { Id, IdView, zero } from "../id";
-import type { ConfigKvpT, ConfigT } from "../sqlCommon";
-import { configT, SqlCommon } from "../sqlCommon";
+import { Id, IdView, zero } from "../id0";
+import type { ConfigKvpT, ConfigT } from "../sqlCommon0";
+import { configT, SqlCommon } from "../sqlCommon0";
 import { log } from "../utils";
 
 const schemaVersion = 3;

@@ -2,8 +2,8 @@ import { DataSource } from "../contracts-app";
 import type { All } from "../contracts-dotnet";
 import { isAll } from "../contracts-dotnet";
 import * as dotnetApi from "../dotnetFetch";
-import type { Sql } from "../sqlDotnet2";
-import { openSql } from "../sqlDotnet2";
+import type { Sql } from "../sqlDotnet";
+import { openSql } from "../sqlDotnet";
 import { assert, existsSync, jsonParse, log, readJsonT, whenFile, writeFileSync } from "../utils";
 
 const getAllFromCoreExe = async (dataSource: DataSource) => {

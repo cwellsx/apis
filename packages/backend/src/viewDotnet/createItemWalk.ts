@@ -1,5 +1,5 @@
 import { NodeType } from "../contracts-ui";
-import { anyIdToText, IdAny } from "../sqlDotnet2";
+import { anyIdToText, IdAny } from "../sqlDotnet";
 import { assert, getOrThrow } from "../utils";
 import type { DbItem, DbItemTree } from "./dbTypes";
 

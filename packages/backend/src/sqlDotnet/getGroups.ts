@@ -1,4 +1,4 @@
-import { Boolean } from "../sqlCommon2";
+import { Boolean } from "../sqlCommon";
 import { getGroupNames } from "../utils";
 import * as IdCast from "./idCast";
 import type * as Schema from "./schema";

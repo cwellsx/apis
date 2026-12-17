@@ -1,4 +1,4 @@
-import type { Id, KeyedRecord, Sql } from "../sqlDotnet2";
+import type { Id, KeyedRecord, Sql } from "../sqlDotnet";
 import { getOrThrow } from "../utils";
 import type { DbAssemblies, DbAssembly } from "./dbTypes";
 

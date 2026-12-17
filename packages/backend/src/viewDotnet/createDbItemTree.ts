@@ -1,8 +1,8 @@
 import type { DotnetOptions } from "../contracts-config";
 import { type AnyDotnetType, type AnyLeafType, NodeType } from "../contracts-ui";
-import { toBoolean } from "../sqlCommon2";
-import type { Id, Sql } from "../sqlDotnet2";
-import { anyIdToText, IdAny, netFrameworkGroup, nullId, numbersToAnyId } from "../sqlDotnet2";
+import { toBoolean } from "../sqlCommon";
+import type { Id, Sql } from "../sqlDotnet";
+import { anyIdToText, IdAny, netFrameworkGroup, nullId, numbersToAnyId } from "../sqlDotnet";
 import { assert, compareOrdinal, findLongestPrefix, getOrThrow } from "../utils";
 import type { DbAssemblies, DbItem, DbItemTree } from "./dbTypes";
 

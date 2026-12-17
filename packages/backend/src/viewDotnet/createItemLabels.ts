@@ -1,7 +1,7 @@
 import type { Label, Node } from "../contracts-ui";
 import { NodeType, textToNodeId } from "../contracts-ui";
-import type { Sql } from "../sqlDotnet2";
-import { anyIdToText } from "../sqlDotnet2";
+import type { Sql } from "../sqlDotnet";
+import { anyIdToText } from "../sqlDotnet";
 import { getOrThrow } from "../utils";
 import { createDbFullNames } from "./createDbFullNames";
 import type { DbItem } from "./dbTypes";

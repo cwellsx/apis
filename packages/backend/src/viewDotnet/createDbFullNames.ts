@@ -1,5 +1,5 @@
-import type { Sql } from "../sqlDotnet2";
-import { anyIdToText, IdAny, IdTest } from "../sqlDotnet2";
+import type { Sql } from "../sqlDotnet";
+import { anyIdToText, IdAny, IdTest } from "../sqlDotnet";
 
 // The full name of everything the model names, keyed the way a node id is: what a popup row is named by, where the tree draws the
 // label -- `Core.Application.App`, not `App`

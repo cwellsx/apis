@@ -4,7 +4,7 @@ import { castAnyId, nullId } from "./idCast";
 
 import { isAssemblyId, isGroupId, isItemDefId } from "./idTest";
 
-// these functions are defined in and exported from sqlDotnet2 so that the IdCast functions are not exported
+// these functions are defined in and exported from sqlDotnet so that the IdCast functions are not exported
 
 const separator = "|"; // single: "||" joins the two node ids of an edge (types/edgeIds.ts:10)
 

@@ -1,12 +1,12 @@
 import { MenuItem } from "../contracts-app";
 import type { AnyOptions, DotnetOptions } from "../contracts-config";
 import { isDotnetOptions } from "../contracts-config";
-import { IdView } from "../id";
+import { IdView } from "../id0";
 import { SelectedView } from "../presenter";
-import { Sql } from "../sqlDotnet2";
+import { Sql } from "../sqlDotnet";
 import type { ViewState } from "../types";
 import { assert } from "../utils";
-import { createDotnetViewState } from "../viewDotnet2";
+import { createDotnetViewState } from "../viewDotnet";
 
 export const createDotnetSelectedView = (sqlTables: Sql.Tables): SelectedView => {
   const initialView = (): Sql.View => {

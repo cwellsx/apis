@@ -1,5 +1,5 @@
 import type { AnyDotnetType } from "../contracts-ui";
-import type { Id, IdAny, Sql } from "../sqlDotnet2";
+import type { Id, IdAny, Sql } from "../sqlDotnet";
 
 // One assembly of the model, and the rows of each table which belong to it, keyed by their id within the assembly --
 // a metadata token is unique within its own module, so the assembly part of the key is the record itself.

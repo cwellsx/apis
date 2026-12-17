@@ -1,5 +1,5 @@
 import { CustomElement } from "../contracts-custom";
-import { IdMake } from "../id";
+import { IdMake } from "../id0";
 import { getGroupNames, isDefined } from "../utils";
 import * as Schema from "./schema";
 import { validateCustomJson } from "./validateCustomJson";
