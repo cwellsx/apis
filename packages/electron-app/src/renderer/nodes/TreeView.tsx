@@ -1,7 +1,7 @@
 import type { Node } from "backend-ui";
 import { isLeaf, isMixed, isParent, nodeIdToText } from "backend-ui";
 import * as React from "react";
-import { Codeicons } from "../images.tsx";
+import { Codeicons } from "images";
 import { CheckBox } from "./CheckBox";
 import "./TreeView.scss";
 

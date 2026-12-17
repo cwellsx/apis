@@ -13,8 +13,9 @@ const ignorePaths = [
   "packages/electron-app/src/renderer/3rd-party/**",
   // won't lint the webpack config files
   "packages/electron-app/webpack.*.config.ts",
-  // svgr index template (CommonJS build tooling, not app source)
-  "packages/electron-app/src/renderer/images.org/**",
+  // svgr index template and the icons themselves: vendored artwork and its generated TypeScript, not app source
+  "packages/images/org/**",
+  "packages/images/tsx/**",
   // agent's MCP server files
   "agent/*.mjs",
 ];

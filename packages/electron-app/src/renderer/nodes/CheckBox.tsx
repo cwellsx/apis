@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Codeicons } from "../images.tsx";
+import { Codeicons } from "images";
 import "./CheckBox.scss";
 
 // SVG icons

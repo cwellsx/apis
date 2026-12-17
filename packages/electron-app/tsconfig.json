@@ -15,10 +15,11 @@
       "backend-api": ["../backend/src/index.ts"],
       "backend-app": ["../backend/contracts/app/index.ts"],
       "backend-config": ["../backend/contracts/config/index.ts"],
-      "backend-ui": ["../backend/contracts/ui/index.ts"]
+      "backend-ui": ["../backend/contracts/ui/index.ts"],
+      "images": ["../images/tsx/index.ts"]
     },
     "jsx": "react",
     "target": "ES2022"
   },
-  "include": ["src/**/*", "../backend/src"]
+  "include": ["src/**/*", "../backend/src", "../images/tsx"]
 }

@@ -12,7 +12,9 @@
     "baseUrl": ".",
     "paths": {
       "backend-config": ["../backend/contracts/config/index.ts"],
-      "backend-ui": ["../backend/contracts/ui/index.ts"]
+      "backend-ui": ["../backend/contracts/ui/index.ts"],
+      // the renderer it compiles imports the icons, so the alias which the app resolves has to resolve here too
+      "images": ["../images/tsx/index.ts"]
     },
     "types": ["vitest/globals", "react", "react-dom"]
   },

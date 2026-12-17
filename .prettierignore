@@ -23,6 +23,6 @@ packages/backend-dotnet/**/Output
 *.map
 
 # generated or vendored, but inside a source directory, so the script above does reach them
-**/images.tsx/**
-**/images.org/**
+packages/images/org/**
+packages/images/tsx/**
 **/3rd-party/**

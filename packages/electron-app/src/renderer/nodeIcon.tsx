@@ -1,6 +1,6 @@
 import * as React from "react";
 import { NodeType, type AnyNodeType } from "backend-ui";
-import { ImageLibrary } from "./images.tsx";
+import { ImageLibrary } from "images";
 
 // The icon for a node type, as a ready-made element. It carries the name of the type for assistive
 // technology, because the icon is the only thing which says what kind of thing a node is -- the label
