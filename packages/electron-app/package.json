@@ -15,8 +15,7 @@
     "lint": "eslint ./src ./../backend/src ./../backend/contracts ./../electron-app-test/src",
     "watch": "tsc --noEmit --watch",
     "type-check": "tsc --noEmit",
-    "show-abi": "electron --abi",
-    "build-icons": "cd ../images && build-icons.bat"
+    "show-abi": "electron --abi"
   },
   "keywords": [
     ".NET",

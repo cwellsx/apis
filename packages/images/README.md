@@ -7,6 +7,6 @@ for this project I use the CLI to convert the `*.svg` files to TypeScript:
 - https://react-svgr.com/docs/cli
 
 `build-icons.bat` in this package converts the SVG files in `org` to TSX files in `tsx`, using `index-template.js`.
+Run it from the repository root with `npm run build-icons`.
 The TSX is generated but committed, so nothing has to run `@svgr/cli` to build the application -- only to add or replace
-an icon. It is not a dependency of the repository, so `npx` fetches whichever version is current; the diff of `tsx` says
-whether that version changed anything.
+an icon. The generator is a root devDependency, and the diff of `tsx` says whether a new version of it changed anything.

@@ -18,7 +18,7 @@
       "backend-ui": ["../backend/contracts/ui/index.ts"],
       "images": ["../images/tsx/index.ts"]
     },
-    "jsx": "react",
+    "jsx": "react-jsx",
     "target": "ES2022"
   },
   "include": ["src/**/*", "../backend/src", "../images/tsx"]

@@ -1,13 +1,15 @@
 {
   "private": true,
   "scripts": {
-    "prettier": "prettier --write \"packages/*/src*/**\" packages/backend/contracts packages/backend-dotnet packages/backend-test"
+    "prettier": "prettier --write \"packages/*/src*/**\" packages/backend/contracts packages/backend-dotnet packages/backend-test",
+    "build-icons": "packages\\images\\build-icons.bat"
   },
   "workspaces": [
     "packages/*"
   ],
   "devDependencies": {
-    "prettier": "^3.10.1"
+    "prettier": "^3.10.1",
+    "@svgr/cli": "^8.1.0"
   },
   "overrides": {
     "eslint": "9.38.0",

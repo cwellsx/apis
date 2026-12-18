@@ -54,6 +54,21 @@ The VS Code extension front end, sharing the backend with the Electron applicati
 `Core.exe` at run time: it reads the model through `sqlio` directly, where `electron-app` calls `setPaths` and
 `openDataSource`.
 
+## Shared
+
+### [images](../../packages/images/)
+
+The SVG artwork the front ends draw, and the TypeScript generated from it: Google's Material icons, Microsoft's codicons,
+and the Visual Studio Image Library, each under its own terms -- Apache-2.0, CC-BY-4.0, and a non-standard EULA.
+It is a package for that reason rather than for the code: inside `electron-app` the artwork would sit in a package declared
+MIT, which it is not. `LICENSE.md` in the package records each one, and `org` and `tsx` keep the sources and the generated
+files in the same folders so that the terms travel with both.
+
+Like `backend` it has no `package.json` and is not built on its own: it is compiled as part of the front end which imports
+it, through the `images` alias of that front end's `tsconfig.json` -- and of `electron-app-test`'s, which compiles the
+renderer's sources. `org` holds the SVG and `tsx` the TypeScript generated from it, which is committed, so that building
+the application needs no generator; `build-icons.bat` regenerates it from the repository root with `npm run build-icons`.
+
 ## Test
 
 ### [backend-test](../../packages/backend-test/)

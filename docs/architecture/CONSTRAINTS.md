@@ -24,9 +24,10 @@ reasoning behind them.
       ui --> app["contracts/app"]
       config --> app
   ```
-- **`packages/backend` is not built as an independent package.** It has no `package.json` and is compiled as
-  part of `electron-app`, `vscode-ext` and `backend-test`. This is deliberate: one copy of the code and one
-  place to change it, rather than three packages that must agree.
+- **`packages/backend` and `packages/images` are not built as independent packages.**
+  Neither has a `package.json`, and both are compiled as part of the packages which import them: `backend` by
+  `electron-app`, `vscode-ext` and `backend-test`, `images` by whichever front end draws icons.
+  This is deliberate: one copy of the code and one place to change it, rather than three packages that must agree.
 - **`better-sqlite3`, through `sqlio`, must match Electron's ABI, and `electron-app` and `vscode-ext` must
   use the same Electron version.** A native module is built for one runtime; two runtimes mean two builds
   that must be kept in step. This is the constraint most likely to be felt, and the reason `sqlio` is a thin
