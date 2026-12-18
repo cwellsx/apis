@@ -1,6 +1,7 @@
 import { Label, NodeCallRow, NodeInfo, nodeIdToText } from "backend-ui";
 import * as React from "react";
 import { toNodeIcon } from "../nodeIcon";
+import { arrowLeft, arrowRight } from "./arrows";
 import "./NodePopup.css";
 
 type NodePopupProps = { info: NodeInfo };
@@ -15,10 +16,11 @@ const moreRows = (count: number): number => Math.max(0, count - rowCap);
 // which has no children to count
 const toCount = (info: NodeInfo): number => (info.children.length > 0 ? info.children.length : info.calls.length);
 
-// one child: its type's icon, then its name. The name is a box of its own so that a long one can be ellipsized
+// one child: its type's icon, then its name. The name is a box of its own so that a long one can be ellipsized, and the
+// icon is in a box of its own so that it is inline content, which is what gives it a text baseline to be aligned by
 const childRow = (child: Label): React.ReactNode => (
   <div className="node-popup-child" key={nodeIdToText(child.nodeId)}>
-    {toNodeIcon(child.type)}
+    <span className="node-popup-icon">{toNodeIcon(child.type)}</span>
     <div className="node-popup-label">{child.label}</div>
   </div>
 );
@@ -28,9 +30,9 @@ const childRow = (child: Label): React.ReactNode => (
 // only thing which says which way each one points.
 const callRow = (call: NodeCallRow): React.ReactNode => (
   <div className="node-popup-call" key={`${call.direction}:${nodeIdToText(call.nodeId)}`}>
-    <div className="node-popup-arrow">{call.direction === "right" ? "→" : "←"}</div>
+    <div className="node-popup-arrow">{call.direction === "right" ? arrowRight : arrowLeft}</div>
     <div className="node-popup-label">{call.label}</div>
-    {toNodeIcon(call.type)}
+    <span className="node-popup-icon">{toNodeIcon(call.type)}</span>
   </div>
 );
 
@@ -56,7 +58,7 @@ export const NodePopupContent: React.FunctionComponent<NodePopupProps> = (props:
   return (
     <>
       <div className="popup-header node-popup-header">
-        {toNodeIcon(info.node.type)}
+        <span className="node-popup-icon">{toNodeIcon(info.node.type)}</span>
         <div className="node-popup-label">{info.node.label}</div>
         {count > 0 && <div className="node-popup-count">{count}</div>}
       </div>

@@ -1,5 +1,5 @@
-/* The rows of a node popup: the node's own row, then its children beside its calls. The box which holds them, and its
-   header's rule, are in Popup.css, which every popup shares. */
+/* The rows of a node popup: the node's own row, then its children beside its calls. The box which holds them, its
+   header's rule, and the size and seating of every icon in them, are in Popup.css, which every popup shares. */
 
 /* the node itself: its icon, its label, and how many rows it stands for */
 .node-popup-header {
@@ -48,9 +48,9 @@
   align-items: baseline;
 }
 
-/* a fixed width, so that the names of a column line up whether their calls point right or left */
+/* No width: every row's arrow is the same codicon at the same size, which is written in Popup.css with every other icon,
+   so the auto track is the same width in every row and the names line up without a number here */
 .node-popup-arrow {
-  width: 1em;
   text-align: center;
 }
 
@@ -68,14 +68,4 @@
   color: #5f6368;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* the icons: sized relative to the text, and sitting on its baseline. The ImageLibrary components have no default size,
-   so this is where they get one, as it is for an edge popup */
-.node-popup-header svg,
-.node-popup-child svg,
-.node-popup-call svg {
-  width: 1.15em;
-  height: 1.15em;
-  vertical-align: text-bottom;
 }

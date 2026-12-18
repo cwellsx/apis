@@ -29,8 +29,9 @@
 }
 
 /* the corner icons sit at the header's outer edges, so the header keeps room for them: otherwise its own icons
-   reach those edges and the corners land on top of them. The room is the corner icon (1.35em) plus the padding it
-   carries (0.25em each side), so this has to grow if that icon does */
+   reach those edges and the corners land on top of them. The room is the corner icon's width (1.35em, which is the one
+   size in Popup.css that differs from every other icon's) plus the padding it carries (0.25em each side), so this has to
+   grow if that icon does */
 .edge-popup-header .edge-popup-source {
   padding-left: 2em;
 }
@@ -68,17 +69,9 @@
   text-overflow: ellipsis;
 }
 
-/* the header's node icons: sized relative to the text, and sitting on the text's baseline. The
-   ImageLibrary components have no default size, so this is where they get one. inline-block overrides
-   the css reset, which makes every svg a block and would put each icon on a line of its own */
-.edge-popup-source svg,
-.edge-popup-destination svg {
-  display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
-  vertical-align: text-bottom;
-}
-
+/* Every icon in a row sits in the text, so what is left to say here is the gap between an icon and the label it precedes
+   or follows. Their size, and the fact that they are inline and seated in the text's em box, are in Popup.css, which the
+   two kinds of popup share. */
 .edge-popup-source svg {
   margin-right: 0.35em;
 }
@@ -90,11 +83,4 @@
 /* an icon between a label and the arrow, which is the other side of the label from the header's icons */
 .edge-popup-exception svg {
   margin: 0 0.35em;
-}
-
-/* the corner icons are a little larger than the ones beside the labels, so that they read as a title for the
-   column rather than as one more row. This comes after the sizes above, which it deliberately overrides */
-.edge-popup-corner svg {
-  width: 1.35em;
-  height: 1.35em;
 }

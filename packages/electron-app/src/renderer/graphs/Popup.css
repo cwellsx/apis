@@ -37,3 +37,26 @@
   padding-bottom: 0.2em;
   margin-bottom: 0.2em;
 }
+
+/* Every icon in a popup, of either kind: the node type icons, the exceptions, the corners and the arrows. Sized relative
+   to the text, and seated in the text's em box rather than on its baseline, which is what vertical-align: text-bottom
+   does for an inline icon -- so an icon's ink sits with the text's, not above it. This is the one place a popup's icon
+   size is written: change the pair below and every icon in both popups follows. An ImageLibrary component and a codicon
+   have no size of their own, so they need one from here.
+
+   inline-block is not decoration: the css reset makes every svg a block, and a block has no baseline, so an icon wrapped
+   in an element of its own -- which is how every icon in a popup is placed -- would take that element's bottom edge as
+   its baseline and ride a whole icon height above the text. */
+.popup svg {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: text-bottom;
+}
+
+/* An edge popup's corner icons are a little larger than the ones beside its labels, so that they read as a title for the
+   column rather than as one more row. This comes after the size above, which it deliberately overrides. */
+.popup .edge-popup-corner svg {
+  width: 1.35em;
+  height: 1.35em;
+}

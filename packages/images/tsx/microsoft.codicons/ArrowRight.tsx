@@ -1,0 +1,7 @@
+import type { SVGProps } from "react";
+const SvgArrowRight = (props: SVGProps<SVGSVGElement>) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={16} height={16} fill="currentColor" {...props}>
+    <path d="m13.854 8.146-5-5a.5.5 0 0 0-.707.707l4.146 4.146H2.5a.5.5 0 0 0 0 1h9.793l-4.146 4.146a.5.5 0 0 0 .708.707l5-5a.5.5 0 0 0 0-.707z" />
+  </svg>
+);
+export default SvgArrowRight;

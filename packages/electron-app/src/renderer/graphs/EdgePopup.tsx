@@ -1,6 +1,7 @@
 import { AnyNodeType, EdgeInfo, EdgeLabels, Label, nodeIdToText } from "backend-ui";
 import * as React from "react";
 import { toNodeIcon } from "../nodeIcon";
+import { arrowRight } from "./arrows";
 import "./EdgePopup.css";
 
 type EdgePopupProps = { info: EdgeInfo };
@@ -33,7 +34,7 @@ const PopupRow: React.FunctionComponent<PopupRowProps> = (props: PopupRowProps) 
       {props.sourceException && <span className="edge-popup-exception">{props.sourceException}</span>}
       {props.sourceCorner && <span className="edge-popup-corner">{props.sourceCorner}</span>}
     </div>
-    <div className="edge-popup-arrow">{"→"}</div>
+    <div className="edge-popup-arrow">{arrowRight}</div>
     <div className="edge-popup-destination">
       {props.destinationCorner && <span className="edge-popup-corner">{props.destinationCorner}</span>}
       {props.destinationException && <span className="edge-popup-exception">{props.destinationException}</span>}

@@ -184,7 +184,8 @@ test("shows each pair of the hovered edge's bundle as source, arrow and destinat
   const row = popup.querySelector(".edge-popup-row:not(.edge-popup-header)") as HTMLDivElement;
   expect(row.children).toHaveLength(3);
   expect(row.children[0].textContent).toBe("Core.Cecil");
-  expect(row.children[1].textContent).toBe("→");
+  // the arrow is an icon rather than a text glyph, so it says what it stands for in its label
+  expect(row.children[1].querySelector("svg")?.getAttribute("aria-label")).toBe("calls");
   expect(row.children[2].textContent).toBe("Mono.Cecil.Cil");
 });
 
@@ -206,7 +207,7 @@ test("shows the edge's own two nodes as a header, each named with its type's ico
   expect(sourceIcon.tagName.toLowerCase()).toBe("svg");
   expect(sourceIcon.getAttribute("aria-label")).toBe("Assembly");
   expect(within(source).getByText("Core")).toBeTruthy();
-  expect(header.children[1].textContent).toBe("→");
+  expect(header.children[1].querySelector("svg")?.getAttribute("aria-label")).toBe("calls");
   expect(within(destination).getByText("Mono.Cecil")).toBeTruthy();
   expect(destinationIcon.tagName.toLowerCase()).toBe("svg");
   expect(destinationIcon.getAttribute("aria-label")).toBe("Assembly");
@@ -216,10 +217,12 @@ test("shows the edge's own two nodes as a header, each named with its type's ico
   expect(source.querySelector(".edge-popup-corner svg")?.getAttribute("aria-label")).toBe("Namespace");
   expect(destination.querySelector(".edge-popup-corner svg")?.getAttribute("aria-label")).toBe("Namespace");
 
-  // the pairs below the header are labels only, and this pair's kinds are the ones the corner shows, so the row has
-  // no icons of its own
+  // the pairs below the header are labels and the arrow, and this pair's kinds are the ones the corner shows, so the row
+  // has no icons of its own: the arrow is its only svg
   const row = popup.querySelector(".edge-popup-row:not(.edge-popup-header)") as HTMLDivElement;
-  expect(row.querySelector("svg")).toBeNull();
+  expect(row.querySelectorAll("svg")).toHaveLength(1);
+  expect(row.querySelector(".edge-popup-source svg")).toBeNull();
+  expect(row.querySelector(".edge-popup-destination svg")).toBeNull();
 });
 
 test("hides when a node is hovered, and shows nothing for an edge with no bundle", () => {
@@ -359,14 +362,19 @@ test("shows a node's children and its calls, each call with the direction it poi
 
   const calls = popup.querySelector(".node-popup-calls") as HTMLDivElement;
   const rows = [...calls.querySelectorAll(".node-popup-call")];
-  // the order is the backend's: a call this node is the server of points left, and comes first
-  expect(rows.map((row) => row.querySelector(".node-popup-arrow")?.textContent)).toEqual(["←", "→"]);
+  // the order is the backend's: a call this node is the server of points left, and comes first. The arrow is an icon
+  // rather than a text glyph, so which way it points is what it is labelled with
+  expect(rows.map((row) => row.querySelector(".node-popup-arrow svg")?.getAttribute("aria-label"))).toEqual([
+    "called by",
+    "calls",
+  ]);
   expect(rows.map((row) => row.querySelector(".node-popup-label")?.textContent)).toEqual([
     "Core.Program",
     "Mono.Cecil",
   ]);
-  // a call's icon comes after its name, as an edge popup's destination icon does
-  expect(rows[1].lastElementChild?.getAttribute("aria-label")).toBe("Assembly");
+  // a call's icon comes after its name, as an edge popup's destination icon does. It is in a box of its own, which is
+  // what makes it inline content rather than a grid item, so the icon is found inside that box
+  expect(rows[1].lastElementChild?.querySelector("svg")?.getAttribute("aria-label")).toBe("Assembly");
 });
 
 test("shows a node's calls and no children when the node is a leaf", () => {
