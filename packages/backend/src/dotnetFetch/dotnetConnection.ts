@@ -16,9 +16,6 @@ const getConnection = (): Connection => {
   return connection;
 };
 
-export const getWhen = (directory: string): Promise<string> => {
-  return getConnection().send("when", directory) as Promise<string>;
-};
 export const getJson = (directory: string): Promise<string> => {
   return getConnection().send("json", directory) as Promise<string>;
 };

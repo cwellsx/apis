@@ -65,13 +65,6 @@ namespace Core
                 .WithLogging()
                 .Build();
 
-            connection.On<string, string>("when", directory =>
-            {
-                var response = App.GetDateModified(directory);
-                Logger.Log(response);
-                return response;
-            });
-
             connection.On<string, string>("json", directory =>
             {
                 var all = App.LoadAssemblies(directory);

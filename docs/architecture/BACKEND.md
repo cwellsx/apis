@@ -69,8 +69,11 @@ store each. This is the only part of the backend that reaches into two clusters,
 them rather than in either.
 
 It has one companion, [`dotnetFetch/`](../../packages/backend/src/dotnetFetch/), which is small enough to have
-lived inside `openDataSource` and too significant to: it is the only place the .NET process is spoken to,
-exposing `getWhen` for caching and `getJson` to invoke the decompiler and fetch its results.
+lived inside `openDataSource` and too significant to: it is the only place the .NET process is spoken to, and
+`getJson` is the only message it sends -- the one which invokes the decompiler and fetches its results.
+Its other export, `getWhen`, is not a message at all: it dates the directory by the newest assembly in it, which
+is what the cache is compared against, and it reads those file times itself -- a timestamp is a fact about the
+file system, not about what reflection finds.
 
 What it returns carries the store as well as the views: `OpenDataSource` has a `close`, which the selected view
 implements as the schema's `done` and `close` -- the WAL flush and the handle. The app calls it when it replaces a

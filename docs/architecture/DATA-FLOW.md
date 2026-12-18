@@ -18,7 +18,10 @@ does that is its own business, described in `PACKAGES.md`; what matters here is 
 what the backend does with it.
 
 [`dotnetFetch`](../../packages/backend/src/dotnetFetch/) is the boundary: it encapsulates
-`electron-cgi`, exposing `getWhen` for caching and `getJson` to invoke the decompiler and fetch its results.
+`electron-cgi`, whose only message is `getJson`, which invokes the decompiler and fetches its results.
+Its other export, `getWhen`, dates the directory by the newest assembly in it for the cache to compare against,
+and reads those file times locally: a timestamp is a fact about the file system, not about what reflection
+finds.
 
 ## Where it's stored
 

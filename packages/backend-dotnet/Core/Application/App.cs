@@ -107,23 +107,5 @@ namespace Core.Application
             Logger.Log("done.");
             return all;
         }
-
-        internal static string GetDateModified(string directory)
-        {
-            DateTime? maxDateTime = null;
-            foreach (var path in Directory.GetFiles(directory, "*.dll"))
-            {
-                DateTime modified = File.GetLastWriteTime(path);
-                if (maxDateTime == null || modified > maxDateTime)
-                {
-                    maxDateTime = modified;
-                }
-            }
-            if (maxDateTime == null)
-            {
-                throw new Exception($"Input directory contains no DLLs: `{directory}`");
-            }
-            return maxDateTime.Value.ToUniversalTime().ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff'Z'");
-        }
     }
 }

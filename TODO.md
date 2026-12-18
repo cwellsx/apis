@@ -1,10 +1,9 @@
 # To Do
 
-## Now
+## Better popups and progressive reveal
 
 New features
 
-- Popup for nodes
 - Shorten the full-name in popup -- don't repeat parent name
 - Balance the popup -- no extra whitespace on one side
 - Replace System.Void => void
