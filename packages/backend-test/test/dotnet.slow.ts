@@ -10,8 +10,8 @@ describe("dotnet", () => {
   });
 
   // the model is written by `Core.exe` into the file the app caches it in, indented, so the script has nothing left to do
-  // with it but ask for it
+  // with it but ask for it, showing the process's own log as it goes
   it("getJson", async () => {
-    await getJson(dirDotnet, fileCoreJson);
+    await getJson(dirDotnet, fileCoreJson, console.log);
   });
 });

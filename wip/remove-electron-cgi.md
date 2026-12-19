@@ -95,13 +95,13 @@ line rather than blanking the message it is showing.
 `dotnetFetch` keeps its name, its folder and both exports; it gains the process.
 
 - `runDotnet.ts` -- `spawn(getCoreExePath(), args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })`, with
-  `readline` over the progress stream, whose every line is passed to `onProgress` and to the app's `log`; the error
-  stream drained and kept as a tail for the rejection; the child killed when the caller's `AbortSignal` fires; and
-  `close` resolving on 0, or rejecting with that tail or with the abort.
-  No `shell`, so a path with spaces is passed as it is.
-- `getJson(directory, filename, onProgress, signal)` -- writes `<filename>.partial`, renames it when the child exits 0,
-  deletes it when it does not or when the load is cancelled, and returns nothing: the caller reads the file, as it
-  already does for a fresh cache.
+  `readline` over stdout, whose every non-blank line is passed to `onProgress` and to the app's `log`; stderr drained to
+  the log and kept as a tail for the rejection; and `close` resolving on 0 or rejecting with that tail.
+  No `shell`, so a path with spaces is passed as it is. A module-level set of the children still running is killed on
+  `process.on("exit")`, so a run does not outlive the app.
+- `getJson(directory, filename, onProgress)` -- runs `[directory, "--out", <filename>.partial]`, renames it when the child
+  exits 0, deletes it when it does not, and returns nothing: the caller reads the file, as it already does for a fresh
+  cache.
 - `getWhen` -- unchanged, local since the last step.
 - `dotnetConnection.ts` goes, with the dependency.
 
@@ -115,28 +115,29 @@ The `isAll` assertion failing means the file is deleted rather than left to fail
 
 ## The line in the window
 
-The lines exist already, so this is threading rather than building: `showProgress` is handed to `openDataSource` and is a
-callback which redraws a text view, so it is passed through `openFromDotnet` and `createSqlDotnet` to `getJson`, and each
-line from `onProgress` replaces the message, an empty one being skipped.
-The window then shows what the log says -- `Core starting`, then one assembly after another, then `done.` -- at the cost
-of one IPC send of a text view per line, which is nothing beside a decompile.
-If that turns out to be too chatty, the callback is the single place to throttle.
+`showProgress` is handed to `openDataSource` and redraws a text view, so the line is a callback built where the title is
+known and then passed down: `openDataSource` threads `onProgress` through `getSelectedView`, `openFromDotnet`,
+`createSqlDotnet`, `getJson` and `runDotnet`.
+Each call to `showProgress` replaces what the window shows, so what it is handed each time is the whole message: the
+callback appends the line to it and passes all of it, which is what the window needs to read as a log -- `Loading...`, then
+one assembly after another, then `written: ...`.
+The whole log is sent again per line, which is nothing beside a decompile until a directory holds hundreds of assemblies;
+capping the message is the one-line change if that ever shows.
+`runDotnet` skips a blank line, so the separator `OwnedResolver` writes into a dump does not blank the message.
 
-## Cancellation
+## Lifetime, and why there is no cancel
 
-The caller holds an `AbortSignal`, and the child is killed when it fires: `openDataSource`, `openFromDotnet`,
-`createSqlDotnet`, `getJson` and `runDotnet` take it and pass it on, so it is one argument through five signatures rather
-than a registry of processes to find the right one in.
+There is no cancel gesture to hang cancellation on.
+An open starts from the File menu, and the only ways to interrupt it are to close the window -- which quits the app on
+Windows, so the process is going anyway -- or to start another open, which supersedes the first rather than cancelling
+anything.
+So the only lifetime handling is the kill on `process.on("exit")`: a child process outlives its parent on Windows unless
+something kills it, and that is the one case which is plainly wrong.
 
-`createOpen` is what owns it, because it is what knows when a caller goes: one `AbortController` per window, aborted when
-that window is closed and at the start of a load which replaces the last one, the way `closeAll` already releases the
-store of a source it is about to replace.
-An abort is not a failure, so `bindDataSource` returns quietly when its signal fired rather than showing an exception on a
-window which has gone.
-
-The `.partial` file goes with it, which is the other half of the exit-code rule: a cancelled load leaves the cache as it
-found it, and the next open either reads a whole model or builds one.
-`process.on("exit")` kills whatever is still running, for the case where the app itself goes mid-load.
+Known and not fixed: two opens of the same directory which overlap write the same `<cache>.json.partial`, so the later run
+can corrupt the earlier one's cache, and both contend for the database lock.
+The cure, if it is ever wanted, is a set of runs keyed by output filename in `runDotnet`, killing the earlier one -- a few
+lines, no signature changes.
 
 ## Tests
 
@@ -195,12 +196,19 @@ found it, and the next open either reads a whole model or builds one.
    `Microsoft.Extensions` assemblies which electron-cgi was the sole client of, so the step which collapsed it now collapses
    `System.Text` -- another group of platform assemblies, drawn by the step before it, and holding `System.Text.Json`,
    which `Core` calls.
-4. Cancellation: the `AbortController` in `createOpen`, and the signal through the five signatures to a `kill`.
-5. The line in the window: thread `showProgress` through to `getJson`'s `onProgress`.
+4. Cancellation: dropped, with the reasoning under "Lifetime, and why there is no cancel". The kill on `process.on("exit")`
+   came with step 5 instead, since it is the one case which matters.
+5. The line in the window. **Done**: `onProgress` from `openDataSource` down through `getSelectedView`, `openFromDotnet`,
+   `createSqlDotnet` and `getJson` to `runDotnet`, which passes stdout's non-blank lines to it; the title stays
+   `Loading <path>` and the message accumulates, since each `showProgress` replaces what is in the window. `dotnet.slow.ts`
+   passes `console.log`, which is the only place the plumbing can be seen without launching the app. `type-check` green
+   for all three packages, `eslint` and `prettier` clean.
 
-## Open questions
+## Left for the maintainer
 
-1. `--selftest` going, with `--self` taking `--selfload`'s place?
-2. The cached JSON's bytes change: `Core.exe` would write it with two-space indent and `UnsafeRelaxedJsonEscaping`, where
-   today Node writes one-space indent from the parsed value.
-   Same meaning, different file -- acceptable, since it is the file a human opens?
+1. Re-pin the ten `calls-6.*` and `calls-clustered-6.*` snapshots: run `test-dotnet-slow` first, because `dotnet.view` reads
+   `core.json` as it stands and only `test-dotnet-slow` regenerates it from the current build; then delete the pins and run
+   `test-dotnet-view`.
+2. `SECURITY-AUDIT.md` still lists `electron-cgi` in its table and its evaluations; root documents are the maintainer's.
+3. `vscode-ext` bundles the same backend source and should be built once with `webpack`; it never started `Core.exe`, so
+   nothing there behaves differently.

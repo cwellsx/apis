@@ -24,19 +24,24 @@ const readCache = async (jsonFilename: string): Promise<All> => {
 // one wrote are the same thing to read.
 const getLoadedAssemblies = async (
   dataSource: DataSource,
-  jsonFilename: string
+  jsonFilename: string,
+  onProgress: (line: string) => void
 ): Promise<{ when: string; all: All }> => {
   const when = await dotnetApi.getWhen(dataSource.path);
   if (!existsSync(jsonFilename) || (await whenFile(jsonFilename)) < when) {
-    await dotnetApi.getJson(dataSource.path, jsonFilename);
+    await dotnetApi.getJson(dataSource.path, jsonFilename, onProgress);
   }
   return { when, all: await readCache(jsonFilename) };
 };
 
-const onType = async (dataSource: DataSource, jsonFilename: string): Promise<{ when: string; all: All }> => {
+const onType = async (
+  dataSource: DataSource,
+  jsonFilename: string,
+  onProgress: (line: string) => void
+): Promise<{ when: string; all: All }> => {
   switch (dataSource.type) {
     case "loadedAssemblies":
-      return await getLoadedAssemblies(dataSource, jsonFilename);
+      return await getLoadedAssemblies(dataSource, jsonFilename, onProgress);
     case "coreJson": {
       const when = await whenFile(dataSource.path);
       const all = await getAllFromCoreJson(dataSource);
@@ -50,9 +55,10 @@ const onType = async (dataSource: DataSource, jsonFilename: string): Promise<{ w
 export const createSqlDotnet = async (
   dataSource: DataSource,
   dbFilename: string,
-  jsonFilename: string
+  jsonFilename: string,
+  onProgress: (line: string) => void
 ): Promise<Sql.Tables> => {
-  const { when, all } = await onType(dataSource, jsonFilename);
+  const { when, all } = await onType(dataSource, jsonFilename, onProgress);
 
   log(`db filename: ${dbFilename}`);
 
