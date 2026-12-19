@@ -28,7 +28,6 @@ previous ones.
 | `copy-webpack-plugin`                  | moderate | True     | 6.1.1 - 13.0.1                                         |
 | `diff`                                 | low      | False    | 6.0.0 - 8.0.2                                          |
 | `electron`                             | high     | True     | <=42.11.15 &#124;&#124; 43.0.0-alpha.1 - 43.0.0-beta.8 |
-| `electron-cgi`                         | moderate | True     | \*                                                     |
 | `electron-mocha`                       | moderate | True     | >=13.1.0                                               |
 | `extract-zip`                          | high     | False    | \*                                                     |
 | `glob`                                 | moderate | False    | 9.0.0 - 14.0.1                                         |
@@ -50,10 +49,6 @@ An update to 8.73 exists. Dev-only, and the one item on this list that can be cl
 
 Dev-only, and already the latest — 8.0.1. Wait for a future release; the findings beneath it (`sockjs`,
 `uuid`, `webpack-dev-server`) resolve with it.
-
-### electron-cgi
-
-Unsupported. To be replaced with [a simpler implementation](./MORE/ELECTRON-CGI.md).
 
 ### electron
 
