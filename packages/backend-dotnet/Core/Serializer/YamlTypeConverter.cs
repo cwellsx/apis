@@ -205,7 +205,7 @@ namespace Core.Serializer
                 cecilFullName = ReplaceGenericParameters(cecilFullName, genericParameterIndex);
             }
             Assert(calculatedFullName == cecilFullName, $"Full name mismatch: expected {cecilFullName}, got {calculatedFullName}");
-            if (calculatedFullName != cecilFullName) Logger.Log($"Full name mismatch: expected {cecilFullName}, got {calculatedFullName}");
+            if (calculatedFullName != cecilFullName) Logger.LogWarning($"Full name mismatch: expected {cecilFullName}, got {calculatedFullName}");
         }
 
         static string ReplaceGenericParameters(string fullName, Dictionary<string, string> genericParameterIndex)

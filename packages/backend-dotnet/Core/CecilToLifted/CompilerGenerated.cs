@@ -159,7 +159,7 @@ namespace Core.CecilToLifted
                         case "get_Task":
                             break;
                         default:
-                            Logger.Log($"? {methodReference}");
+                            Logger.LogWarning($"IsUserDefined unexpected build method {methodReference}");
                             break;
                     }
                     return false;
@@ -173,7 +173,7 @@ namespace Core.CecilToLifted
                 case "CallSite`1":
                     return true;
                 default:
-                    Logger.Log($"? {methodReference}");
+                    Logger.LogWarning($"IsUserDefined unexpected method {methodReference}");
                     return false;
             }
         }

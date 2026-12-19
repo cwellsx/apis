@@ -60,11 +60,8 @@ namespace Core.CecilToLifted
                 }
                 if (ownerMethodData.IsCompilerOrLocalFunction())
                 {
-                    Logger.Log("");
-                    Logger.Log(compilerMethodDefinition.MetadataToken.ToInt32().ToString());
-                    Logger.Log(compilerMethodDefinition.FullName);
-                    Logger.Log(ownerMethodData.MetadataToken.ToInt32().ToString());
-                    Logger.Log(ownerMethodData.FullName);
+                    var message = $"Owner method {ownerMethodData.FullName} ({ownerMethodData.MetadataToken}) is a compiler-generated or local function {compilerMethodDefinition.FullName} ({compilerMethodDefinition.MetadataToken}), which is not allowed.";
+                    Logger.LogWarning(message);
                     throw new Exception();
                 }
 

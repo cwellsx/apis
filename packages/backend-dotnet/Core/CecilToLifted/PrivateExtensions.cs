@@ -70,7 +70,7 @@ namespace Core.CecilToLifted.Private
 
                     case ModuleReference modRef: // when it's P/Invoke or similar then there's no assembly
                     default:
-                        Logger.Log($"Unexpected scope type: {scope.GetType().FullName}");
+                        Logger.LogWarning($"Unexpected scope type: {scope.GetType().FullName}");
                         return null;
                 }
             }

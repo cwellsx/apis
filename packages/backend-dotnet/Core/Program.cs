@@ -20,7 +20,7 @@ namespace Core
             {
                 case 0:
                     // No arguments, run the server
-                    Logger.Log("Core starting");
+                    Logger.LogProgress("Core starting");
                     Listen();
                     break;
                 case 1:
@@ -31,7 +31,7 @@ namespace Core
                     }
                     catch (Exception e)
                     {
-                        Console.WriteLine(e.ToString());
+                        Logger.LogError(e);
                     }   
                     break;
                 default:
@@ -45,16 +45,16 @@ namespace Core
             {
                 case "--selfload":
                     SelfLoad();
-                    Logger.Log("SelfLoad OK");
+                    Logger.LogProgress("SelfLoad OK");
                     break;
                 case "--selftest":
                     SelfTest();
-                    Logger.Log("SelfTest OK");
+                    Logger.LogProgress("SelfTest OK");
                     break;
                 default:
                     // Load assemblies from the specified directory
                     TestLoad(argument);
-                    Logger.Log("TestLoad OK");
+                    Logger.LogProgress("TestLoad OK");
                     break;
             }
         }
@@ -68,7 +68,7 @@ namespace Core
             connection.On<string, string>("json", directory =>
             {
                 var all = App.LoadAssemblies(directory);
-                Logger.Log("returning json");
+                Logger.LogProgress("returning json");
                 return all.ToJson(false);
             });
 

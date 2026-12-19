@@ -13,7 +13,7 @@ namespace Core.CecilToLifted
             {
                 if (watch.Item1 == assemblyData.Name && token.ToInt32() == watch.Item2)
                 {
-                    Logger.Log($"Found -- {message}");
+                    Logger.LogWarning($"Found -- {message}");
                 }
             };
 

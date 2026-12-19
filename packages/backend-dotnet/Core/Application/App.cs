@@ -48,7 +48,7 @@ namespace Core.Application
             if (missingAssemblyNames.Length > 0)
             {
                 //throw new Exception($"Missing assembly names: {string.Join(", ", missingAssemblyNames)}");
-                Logger.Log($"Missing assembly names: {string.Join(", ", missingAssemblyNames)}");
+                Logger.LogWarning($"Missing assembly names: {string.Join(", ", missingAssemblyNames)}");
             }
 
             var assemblies = new AssemblyMap<AssemblyInfo>();
@@ -61,7 +61,7 @@ namespace Core.Application
                 try
                 {
                     var assemblyName = assemblyData.Name;
-                    Logger.Log(assemblyName);
+                    Logger.LogProgress(assemblyName);
 
                     var compilerGenerated = CompilerGeneratedFactory.Create(assemblyData);
                     var methodSummaries = MethodSummary.Transform(assemblyData.MethodData, assemblyName, compilerGenerated);
@@ -100,11 +100,11 @@ namespace Core.Application
                 }
             }
 
-            Logger.Write("Resolving System references... ");
+            Logger.LogProgress("Resolving System references...");
             var empty = new AssemblyMap<AssemblyInfo>();
             var all = new All(assemblies, exceptions, version, [loadedAssemblies.ExeFileName], assemblyMethods, empty);
             all = AllNamesFetched.Iterate(all, loadedAssemblies.GetMicrosoftAssemblies(filter));
-            Logger.Log("done.");
+            Logger.LogProgress("Done.");
             return all;
         }
     }
