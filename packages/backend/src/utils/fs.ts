@@ -37,6 +37,9 @@ export const writeFileSync = (path: string, data: string): void => fs.writeFileS
 
 export const deleteFileSync = (path: string): void => fs.rmSync(path, { force: true });
 
+// rename rather than copy, so that the file it makes is either the whole of what was written or not there at all
+export const renameSync = (from: string, to: string): void => fs.renameSync(from, to);
+
 export const whenFile = async (path: string): Promise<string> => {
   assert(existsSync(path), `File not found: ${path}`);
   const stats = await stat(path);

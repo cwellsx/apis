@@ -7,12 +7,10 @@ x g Core
   │   │   └─x t Program
   │   │       ├─x m .ctor
   │   │       ├─x m FileWrite
-  │   │       ├─x m HandleArgument
+  │   │       ├─x m HandleArguments
   │   │       ├─x m Listen
   │   │       ├─x m Main
-  │   │       ├─x m SelfLoad
-  │   │       ├─x m SelfTest
-  │   │       ├─x m TestLoad
+  │   │       ├─x m Run
   │   │       └─x m WriteJsonToFiles
   │   ├─x n Core.Application
   │   ├─x n Core.Cecil

@@ -12,51 +12,80 @@ namespace Core
 {
     class Program
     {
-        static void Main(string[] args)
+        // The exit code is the answer to whether the file is complete, which is what the model being a file makes it: 0 is
+        // a file written in full, and anything else is a failure whose exception is on stderr
+        static int Main(string[] args)
         {
             Test.SelfTest.Run();
 
-            switch (args.Length)
+            if (args.Length == 0)
             {
-                case 0:
-                    // No arguments, run the server
-                    Logger.LogProgress("Core starting");
-                    Listen();
-                    break;
-                case 1:
-                    // One argument, run the self-test or load assemblies
-                    try
-                    {
-                        HandleArgument(args[0]);
-                    }
-                    catch (Exception e)
-                    {
-                        Logger.LogError(e);
-                    }   
-                    break;
-                default:
-                    throw new ArgumentException("Expected no arguments in production or one argument for debugging as a standalone program");
+                // no arguments: the server, which electron-cgi speaks to
+                Logger.LogProgress("Core starting");
+                Listen();
+                return 0;
+            }
+
+            try
+            {
+                var (directory, outFilename) = HandleArguments(args);
+                Run(directory, outFilename);
+                return 0;
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+                return 1;
             }
         }
 
-        static void HandleArgument(string argument)
+        // The two things a run needs, from the command line: a directory to process -- or `--self` for the directory
+        // Core.exe is in -- and the file to write, if the caller named one
+        static (string directory, string? outFilename) HandleArguments(string[] args)
         {
-            switch (argument)
+            string? directory = null;
+            string? outFilename = null;
+
+            void SetDirectory(string value)
             {
-                case "--selfload":
-                    SelfLoad();
-                    Logger.LogProgress("SelfLoad OK");
-                    break;
-                case "--selftest":
-                    SelfTest();
-                    Logger.LogProgress("SelfTest OK");
-                    break;
-                default:
-                    // Load assemblies from the specified directory
-                    TestLoad(argument);
-                    Logger.LogProgress("TestLoad OK");
-                    break;
+                if (directory != null) throw new ArgumentException($"Expected one directory, found `{directory}` and `{value}`");
+                directory = value;
             }
+
+            for (var i = 0; i < args.Length; i++)
+            {
+                var argument = args[i];
+                switch (argument)
+                {
+                    case "--self":
+                        SetDirectory(AppContext.BaseDirectory);
+                        break;
+                    case "--out":
+                        if (++i == args.Length) throw new ArgumentException("--out is followed by the filename to write");
+                        outFilename = args[i];
+                        break;
+                    default:
+                        if (argument.StartsWith('-')) throw new ArgumentException($"Unknown option: `{argument}`");
+                        SetDirectory(argument);
+                        break;
+                }
+            }
+
+            if (directory == null) throw new ArgumentException("Expected a directory to process, or `--self`");
+
+            return (directory, outFilename);
+        }
+
+        // The model of the directory, written either to the file the caller named -- the one JSON the app reads -- or as
+        // the output.now set, which is there to be looked at rather than read by the app
+        static void Run(string directory, string? outFilename)
+        {
+            var all = App.LoadAssemblies(directory);
+
+            if (outFilename == null) WriteJsonToFiles(all);
+            else File.WriteAllText(outFilename, all.ToJson(true));
+
+            Logger.LogProgress($"written: {outFilename ?? outputDirectory}");
         }
 
         static void Listen()
@@ -95,31 +124,6 @@ namespace Core
 
             FileWrite("All2.json", all.ToJson(false));
             FileWrite("FoundCalls2.json", all.AssemblyMethods.ToJson(false));
-        }
-
-        static void SelfTest()
-        {
-            var all = App.LoadAssemblies(Directory.GetCurrentDirectory());
-
-            // e.g. C:\Dev\apis\src.dotnet\Core\bin\Release\net8.0
-            var exeDirectory = AppContext.BaseDirectory;
-
-            var exeTestDirectory = exeDirectory.Replace(@"\Core\", @"\Core.Test\");
-
-            all = App.LoadAssemblies(exeTestDirectory);
-
-            var modeltextDirectory = @"C:\Users\Christopher\Source\Repos\modeltext\ModelTextHtml\ModelEditControl\bin\Debug";
-            all = App.LoadAssemblies(modeltextDirectory);
-        }
-
-        static void SelfLoad() => TestLoad(AppContext.BaseDirectory);
-
-        static void TestLoad(string directory)
-        {
-            // e.g. C:\Dev\apis\src.dotnet\Core\bin\Release\net8.0
-            var exeDirectory = AppContext.BaseDirectory;
-            var all = App.LoadAssemblies(directory);
-            WriteJsonToFiles(all);
         }
     }
 }

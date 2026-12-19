@@ -2,7 +2,7 @@
   "profiles": {
     "Core": {
       "commandName": "Project",
-      "commandLineArgs": "--selfload"
+      "commandLineArgs": "--self"
     }
   }
 }

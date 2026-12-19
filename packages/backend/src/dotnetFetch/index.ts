@@ -1,2 +1,2 @@
-export { getJson } from "./dotnetConnection";
+export { getJson } from "./getJson";
 export { getWhen } from "./getWhen";

@@ -46,7 +46,6 @@ export const outputViewState = makeOutputFolder("viewDotnet", "viewState");
 
 export const fileTempDb = path.join(dirAppData, "temp.db");
 export const fileCoreJson = path.join(dirAppData, "core.json");
-export const fileCorePrettyJson = path.join(dirAppData, "core.pretty.json");
 
 // sql table contents
 

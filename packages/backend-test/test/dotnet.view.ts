@@ -248,7 +248,7 @@ describe("testViewStates", function () {
               edges: [
                 { clientLabel: "Core.Application", serverLabel: "Core.Cecil" },
                 { clientLabel: "Core.Application", serverLabel: "Mono.Cecil" },
-                { clientLabel: "TestLoad", serverLabel: "WriteJsonToFiles" },
+                { clientLabel: "Run", serverLabel: "WriteJsonToFiles" },
               ],
               nodes: [
                 { label: "Core.Application", type: NodeType.Namespace },

@@ -1,8 +1,7 @@
 // this is slow so it's run as an explicit script instead of being a test
 import { getJson, getWhen } from "sut/dotnetFetch";
 import "./global-hooks";
-import { fileWrite } from "./utils/file";
-import { dirDotnet, fileCoreJson, fileCorePrettyJson } from "./utils/paths";
+import { dirDotnet, fileCoreJson } from "./utils/paths";
 
 describe("dotnet", () => {
   it("getWhen", async () => {
@@ -10,11 +9,9 @@ describe("dotnet", () => {
     console.log(`when: ${when}`);
   });
 
+  // the model is written by `Core.exe` into the file the app caches it in, indented, so the script has nothing left to do
+  // with it but ask for it
   it("getJson", async () => {
-    const json = await getJson(dirDotnet);
-    fileWrite(fileCoreJson, json);
-    const obj = JSON.parse(json) as unknown;
-    const prettyJson = JSON.stringify(obj, null, 1);
-    fileWrite(fileCorePrettyJson, prettyJson);
+    await getJson(dirDotnet, fileCoreJson);
   });
 });
