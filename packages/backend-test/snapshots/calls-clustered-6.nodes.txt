@@ -18,21 +18,15 @@ x g Core
   │           ├─x m .ctor
   │           ├─x m FileWrite
   │           ├─x m HandleArguments
-  │           ├─x m Listen
   │           ├─x m Main
   │           ├─x m Run
   │           └─x m WriteJsonToFiles
   └─x a Core.Test
-x a ElectronCgi.DotNet
 x a ICSharpCode.Decompiler
 x a Mono.Cecil
-x a Newtonsoft.Json
-x g Serilog
-  ├─x a Serilog
-  └─x a Serilog.Sinks.File
 x a YamlDotNet
 . g .NET Framework
-  ├─. g Microsoft
+  ├─. a Microsoft.Win32.Registry
   └─. g System
       ├─. g System.Collections
       │   ├─. a System.Collections
@@ -40,10 +34,8 @@ x a YamlDotNet
       │   └─. a System.Collections.Immutable
       ├─. g System.ComponentModel
       │   ├─. a System.ComponentModel
-      │   ├─. a System.ComponentModel.Primitives
       │   └─. a System.ComponentModel.TypeConverter
       ├─. a System.Console
-      ├─. a System.Data.Common
       ├─. g System.Diagnostics
       │   ├─. a System.Diagnostics.FileVersionInfo
       │   └─. a System.Diagnostics.TraceSource
@@ -62,14 +54,8 @@ x a YamlDotNet
       ├─. a System.Reflection.Metadata
       ├─. g System.Runtime
       │   ├─. a System.Runtime.InteropServices
-      │   ├─. a System.Runtime.Numerics
       │   ├─. a System.Runtime.Serialization.Formatters
       │   └─. a System.Runtime.Serialization.Primitives
       ├─. a System.Security.Cryptography
       ├─. g System.Text
-      │   ├─. a System.Text.Encodings.Web
-      │   ├─. a System.Text.Json
-      │   └─. a System.Text.RegularExpressions
-      └─. g System.Threading
-          ├─. a System.Threading.Tasks.Dataflow
-          └─. a System.Threading.Tasks.Parallel
+      └─. a System.Threading.Tasks.Parallel

@@ -17,8 +17,8 @@ assemblies folder
 does that is its own business, described in `PACKAGES.md`; what matters here is the shape of what it emits and
 what the backend does with it.
 
-[`dotnetFetch`](../../packages/backend/src/dotnetFetch/) is the boundary: it encapsulates
-`electron-cgi`, whose only message is `getJson`, which invokes the decompiler and fetches its results.
+[`dotnetFetch`](../../packages/backend/src/dotnetFetch/) is the boundary: it starts `Core.exe` with the directory
+to process and a file to write, and passes on the lines the process prints while it works.
 Its other export, `getWhen`, dates the directory by the newest assembly in it for the cache to compare against,
 and reads those file times locally: a timestamp is a fact about the file system, not about what reflection
 finds.

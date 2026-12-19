@@ -213,8 +213,11 @@ describe("testViewStates", function () {
             await printViewState();
           });
 
-          it("collapse Microsoft nodes", async function () {
-            const [graphNodes, node] = getForestNode(viewState, "Microsoft", NodeType.Group);
+          // a group of platform assemblies, collapsed: the step before this one expands .NET Framework, so the group is
+          // drawn and what it holds disappears. It was a Microsoft group until electron-cgi went: it was the only client
+          // of the Microsoft.Extensions assemblies, so they left the view with it
+          it("collapse System.Text nodes", async function () {
+            const [graphNodes, node] = getForestNode(viewState, "System.Text", NodeType.Group);
             assert(!!node);
             viewState.setNodeState(node.nodeId, node.type, { isExpanded: false }, graphNodes);
             await printViewState();
@@ -266,9 +269,9 @@ describe("testViewStates", function () {
     }
 
     // The references view is not a variant of the calls scenario: its leaves are assemblies, so the steps above -- which expand a
-    // type into methods, hide a group and collapse `Microsoft` -- have nothing to act on. What there is to see is its default state:
-    // which nodes the tree draws, and which assemblies are drawn as an edge -- the rows of `tables.references`, so a reference which
-    // no call uses is an edge of this view
+    // type into methods, hide `System.Collections` and collapse `System.Text` -- have nothing to act on. What there is to see is
+    // its default state: which nodes the tree draws, and which assemblies are drawn as an edge -- the rows of `tables.references`,
+    // so a reference which no call uses is an edge of this view
     describe("viewType: references", function () {
       let viewState: ViewState;
       let suffix = 0;

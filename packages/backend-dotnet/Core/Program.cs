@@ -1,8 +1,6 @@
 ﻿using System;
 using System.IO;
 
-using ElectronCgi.DotNet;
-
 using Core.Output;
 using Core.Serializer;
 using Core.Application;
@@ -17,14 +15,6 @@ namespace Core
         static int Main(string[] args)
         {
             Test.SelfTest.Run();
-
-            if (args.Length == 0)
-            {
-                // no arguments: the server, which electron-cgi speaks to
-                Logger.LogProgress("Core starting");
-                Listen();
-                return 0;
-            }
 
             try
             {
@@ -86,22 +76,6 @@ namespace Core
             else File.WriteAllText(outFilename, all.ToJson(true));
 
             Logger.LogProgress($"written: {outFilename ?? outputDirectory}");
-        }
-
-        static void Listen()
-        {
-            var connection = new ConnectionBuilder()
-                .WithLogging()
-                .Build();
-
-            connection.On<string, string>("json", directory =>
-            {
-                var all = App.LoadAssemblies(directory);
-                Logger.LogProgress("returning json");
-                return all.ToJson(false);
-            });
-
-            connection.Listen();
         }
 
         const string outputDirectory = @"output.now";

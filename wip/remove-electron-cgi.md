@@ -178,11 +178,23 @@ found it, and the next open either reads a whole model or builds one.
    and `prettier` clean, and the rename semantics `getJson` rests on checked with node (a target which exists is replaced
    and no `.partial` is left). Not run: `test-dotnet-slow`, which is the maintainer's.
 3. Remove electron-cgi and flip `LogProgress` to stdout in the same step, because a stream which moves between two commits
-   is a log which is missing in one of them: the `json` handler, the NuGet reference in `Core.csproj`,
-   `dotnetConnection.ts`, the npm dependency and its lock entry, and the comment in `Logger.cs`.
+   is a log which is missing in one of them. **Done**: `Listen` and its `json` handler gone, so no arguments is now an
+   error rather than the server; `LogProgress` and `LogWarning` on `Console.Out` with `LogError` alone on `Console.Error`;
+   the NuGet reference out of `Core.csproj`, and `Core/packages.lock.json` with it; `dotnetConnection.ts` deleted;
+   `electron-cgi` uninstalled from `electron-app`, taking its `uuid` with it; and the three documents which described the
+   bridge rewritten.
+   Verified: `build-dotnet` clean, and by hand with the streams captured apart -- a successful `--out` run writes five
+   lines to stdout and none to stderr, a missing directory writes none to stdout and the exception to stderr, and
+   `ElectronCgi.DotNet.dll` is no longer in the output folder. `type-check` green for all three packages, `eslint` clean,
+   and no mention of the package is left in `docs` or the root documents but `SECURITY-AUDIT.md`, which is the
+   maintainer's.
    The model changes with it -- `ElectronCgi.DotNet` leaves the reference set and the loaded assemblies -- so the pins
    move again here, `references-0.*` for the first time. Re-pinning once after this step rather than twice saves a review;
    the view test fails until it is done either way.
+   The view test's own steps lost a subject with it as well: `Microsoft` was never a group of its own, only a family of
+   `Microsoft.Extensions` assemblies which electron-cgi was the sole client of, so the step which collapsed it now collapses
+   `System.Text` -- another group of platform assemblies, drawn by the step before it, and holding `System.Text.Json`,
+   which `Core` calls.
 4. Cancellation: the `AbortController` in `createOpen`, and the signal through the five signatures to a `kill`.
 5. The line in the window: thread `showProgress` through to `getJson`'s `onProgress`.
 

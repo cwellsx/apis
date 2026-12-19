@@ -34,8 +34,8 @@ Three things a diagram cannot show:
 
 - **`backend` is not a package.** It has no `package.json`; each front end compiles its source tree in
   through `tsconfig` aliases, which is why there is no npm edge to draw.
-- **`backend-dotnet` is a process.** It is built with `dotnet` and invoked as `Core.exe` over
-  `electron-cgi`, so that edge is a conversation rather than a dependency.
+- **`backend-dotnet` is a process.** It is built with `dotnet` and run as `Core.exe` with a directory and a file to
+  write, so that edge is a process launch rather than a dependency.
 - **The front end is below the backend at run time.** `electron-app`'s main process owns the paths -- the
   database file, the native binding, `Core.exe` -- and hands them over through `setPaths` (the .NET component's path as `coreExePath`), so the backend
   depends on the front end for _where things are_, and the front end on the backend for _what to show_.
