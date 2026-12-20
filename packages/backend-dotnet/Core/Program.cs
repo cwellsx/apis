@@ -91,6 +91,7 @@ namespace Core
             FileWrite("All.yaml", all.ToYaml(null, false));
             FileWrite("Assemblies.yaml", all.Assemblies.ToYaml(allNames, true));
             FileWrite("Methods.yaml", all.AssemblyMethods.ToYaml(allNames, true));
+            FileWrite("Methods.md", all.AssemblyMethods.ToMarkdown(allNames));
             FileWrite("Microsoft.yaml", all.MicrosoftAssemblies.ToYaml(allNames, true));
 
             FileWrite("All.json", all.ToJson(true));

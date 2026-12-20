@@ -2,7 +2,7 @@
 
 ## Output formats
 
-There are two output formats: JSON and YAML.
+There are three output formats: JSON, YAML and markdown.
 
 ### JSON
 
@@ -15,6 +15,13 @@ There are two output formats: JSON and YAML.
 - human-readable
 - full name of each element is embedded as a comment
 - intended foe the developer inspecting the output
+
+### Markdown
+
+- one file, `Methods.md`, written by `WriteJsonToFiles` beside the YAML
+- a snapshot of the decompiled bodies, for diffing one run against the next
+- sorted, so that a change shows up as a local hunk: assemblies by name, methods by the name in their heading
+- emitted by `AsMarkdown.ToMarkdown`, which reads the same ids the YAML does
 
 ## Implementation
 
