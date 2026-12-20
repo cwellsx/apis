@@ -1,6 +1,6 @@
 # Decompiled identifiers
 
-Status: plan, not started.
+Status: plan, not started, and now paused -- the `ICSharpCode.Decompiler` upgrade to 11.3 comes first, because `Core` does not yet resolve the newer package's compiler-generated types (see "If the package moves to 11.3").
 Scope: what the new data is, and the Core code that extracts it out of ICSharpCode.Decompiler.
 Out of scope, deliberately: putting it into `All.json`, the `MethodInfo` record, the SQLite schema, and reading it in TypeScript.
 The hard part is the library, so the plan stops at a method that returns the data.
@@ -315,6 +315,23 @@ Worth knowing before deciding the pin, because these are in `Core` rather than i
 - **Every `AsText` changes across the upgrade.** The decompiler's output is not stable between major versions, so the snapshots re-pin once, wholesale. That is a one-time diff storm of exactly the kind the markdown snapshot exists to make readable -- and an argument for taking the markdown before the upgrade, not after.
 
 Recommendation: settle the pin before step 2, because `ITextOutput` is what the new class implements. Against 8.2 the code in this plan compiles as written; against 11.3 it needs the three edits above, and nothing else.
+
+### A trial upgrade, and what it hit
+
+A trial of the upgrade found the resolver change easy and a different blocker: the newer package contains compiler-generated shapes that `Core`'s ownership scan does not classify, so the run throws instead of decompiling.
+The likely throw sites, all in the classification machinery rather than in the decompiler:
+
+- `CompilerGenerated.IsUserDefined(TypeDefinition)` ends with `Assert(!typeDefinition.IsCompilerGenerated())` (`CecilToLifted/CompilerGenerated.cs:70`), so any *significant* compiler-generated type that was not attributed to an owner fails the invariant there.
+- `OwnedResolver` throws bare `new Exception()` at `:23` (a compiler type with no owner), `:43` (a lambda or local function with no owner) and `:59` and `:65` (an owner that is itself compiler-generated). Those carry no message, which is most of why the failure is hard to read.
+
+"What is compiler-generated" is decided by name and attribute in `CecilToLifted/PrivateExtensions.cs`: `[CompilerGenerated]`, or nested inside a type that has it, or a name starting with `<` (`:83`), then "insignificant" excludes attribute-derived types, `<PrivateImplementationDetails>`, `<>f__AnonymousType`, `Resources` and fixed buffers (`:105`).
+
+Two consequences for that work, worth keeping when it starts:
+
+- **Diagnostics before classification.** Giving those four throw sites a message naming the type, method and token -- as `CompilerGeneratedFactory.Create`'s existing `watch` hook does for one hard-coded case -- turns a debugger session into one run whose output names the shape that escaped.
+- **Not every new shape needs an owner.** The ownership map exists to attribute lambdas, local functions, async and iterator state machines and display classes to the method that owns them, which is what `MethodSummary.Transform` deletes and `IsUserDefined(MethodDefinition)` consults. A compiler-synthesised helper with no owner to attribute to -- an inline-array buffer, a read-only array helper -- only needs to be excluded, with calls into it dropped. Which case applies is visible from the throw site: `GetTypeOwner` and `AddResult` mean the shape is being treated as owner-attributable when exclusion may be the right answer.
+
+The identifiers plan resumes unchanged once that lands: nothing above depends on the data shape, and the markdown snapshot taken before the upgrade is what makes its `AsText` churn readable.
 
 ## Steps
 

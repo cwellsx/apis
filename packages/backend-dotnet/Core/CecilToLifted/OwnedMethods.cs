@@ -33,6 +33,8 @@ namespace Core.CecilToLifted
             var unresolved = allCompilerTypes.Where(typeDefinition => !ownCompilerTypeIds.Contains(typeDefinition.MetadataToken) && !typeDefinition.IsLambdaCache()).ToArray();
             if (allCompilerTypes.Any(typeDefinition => !ownCompilerTypeIds.Contains(typeDefinition.MetadataToken) && !typeDefinition.IsLambdaCache()))
             {
+                Logger.LogWarning("unresolved compiler types: " + string.Join(", ", unresolved.Select(t => $"{t.FullName} ({t.MetadataToken.ToInt32()})")));
+
                 throw new Exception("Some compiler-generated types were not resolved");
             }
 

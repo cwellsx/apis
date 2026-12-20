@@ -1,5 +1,6 @@
 ﻿using Core.Loader;
 using ICSharpCode.Decompiler.Metadata;
+using System;
 using System.Threading.Tasks;
 
 namespace Core.Decompiler
@@ -16,7 +17,10 @@ namespace Core.Decompiler
         public PEFile ReadAssemblyFromPath(string fileName, byte[] bytes)
         {
             using var stream = new System.IO.MemoryStream(bytes, writable: false);
-            return new PEFile(fileName, stream, System.Reflection.PortableExecutable.PEStreamOptions.PrefetchEntireImage);
+            return new PEFile(
+                fileName,
+                stream,
+                System.Reflection.PortableExecutable.PEStreamOptions.PrefetchEntireImage);
         }
 
         internal PEFile? Resolve(Loader.AssemblyReference assemblyReference)
@@ -25,7 +29,7 @@ namespace Core.Decompiler
             return peFile;
         }
 
-        public PEFile? Resolve(IAssemblyReference reference)
+        public MetadataFile? Resolve(IAssemblyReference reference)
         {
             var assemblyReference = new Loader.AssemblyReference(reference);
             _loadedAssemblies.TryGetAssembly(assemblyReference, this, out var peFile);
@@ -36,21 +40,24 @@ namespace Core.Decompiler
             return peFile;
         }
 
-        public Task<PEFile?> ResolveAsync(IAssemblyReference reference)
+        public Task<MetadataFile?> ResolveAsync(IAssemblyReference reference)
         {
-            // ILSpy's own default resolver does exactly this:
-            // wrap the sync call in a completed Task.
             return Task.FromResult(Resolve(reference));
         }
 
-        public PEFile? ResolveModule(PEFile mainModule, string moduleName)
+        public MetadataFile? ResolveModule(MetadataFile mainModule, string moduleName)
         {
-            throw new System.Exception("Not implemented");
+            throw new Exception("Not implemented");
         }
 
-        public Task<PEFile?> ResolveModuleAsync(PEFile mainModule, string moduleName)
+        public Task<MetadataFile?> ResolveModuleAsync(MetadataFile mainModule, string moduleName)
         {
             return Task.FromResult(ResolveModule(mainModule, moduleName));
+        }
+
+        public IDisposable? BeginSnapshot()
+        {
+            return null;
         }
     }
 }

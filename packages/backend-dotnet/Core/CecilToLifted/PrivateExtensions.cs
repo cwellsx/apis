@@ -43,6 +43,15 @@ namespace Core.CecilToLifted.Private
         private static readonly Regex FixedBufferPattern = new(@"^<[^>]+>e__FixedBuffer$", RegexOptions.Compiled);
         internal static bool IsFixedBuffer(this TypeDefinition typeDefinition) => FixedBufferPattern.IsMatch(typeDefinition.Name);
 
+        // C# 14 extension blocks: the compiler nests generated types inside the declaring class to describe
+        // an extension group -- "<G>$" + a hash for the block, and "<M>$" + a hash for one of its members.
+        // Nothing constructs them: an extension member is a static method invoked with `call` and the
+        // receiver as the first argument, so there is no newobj to own the type and no state-machine
+        // attribute either. They describe the group rather than hold code the model should show, so they
+        // are insignificant -- excluded from the output, along with the calls and locals that reference them.
+        private static readonly Regex ExtensionContainerPattern = new(@"^<[GM]>\$", RegexOptions.Compiled);
+        internal static bool IsExtensionContainer(this TypeDefinition typeDefinition) => ExtensionContainerPattern.IsMatch(typeDefinition.Name);
+
         //
 
         internal static string AssemblyName(this MethodDefinition methodDefinition) => methodDefinition.Module.Assembly.Name.Name;
@@ -109,7 +118,8 @@ namespace Core.CecilToLifted.Private
             !typeDefinition.FullName.StartsWith("<PrivateImplementationDetails>") &&
             !typeDefinition.FullName.StartsWith("<>f__AnonymousType") &&
             typeDefinition.Name != "Resources" &&
-            !typeDefinition.IsFixedBuffer();
+            !typeDefinition.IsFixedBuffer() &&
+            !typeDefinition.IsExtensionContainer();
 
         internal static bool IsLambdaCacheStaticCtor(this MethodDefinition methodDefinition) => methodDefinition.Name == ".cctor" && methodDefinition.DeclaringType.IsLambdaCache();
         internal static bool IsLambdaCacheCtor(this MethodDefinition methodDefinition) => methodDefinition.Name == ".ctor" && methodDefinition.DeclaringType.IsLambdaCache();
