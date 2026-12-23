@@ -1,6 +1,6 @@
 # Decompiled identifiers
 
-Status: plan, not started, and now paused -- the `ICSharpCode.Decompiler` upgrade to 11.3 comes first, because `Core` does not yet resolve the newer package's compiler-generated types (see "If the package moves to 11.3").
+Status: done, validated by the maintainer. The 11.3 upgrade landed and its compiler-generated shapes are handled (update below). Steps 2-3 are implemented: `IdentifierRange.cs`, `DecompiledMethod.cs` and `IdentifierTextOutput.cs` are in `Core/Decompiler`, and `AssemblyDecompiler` records the ranges via `DecompileMethodWithIdentifiers`, with `DecompileMethod` delegating so its `int -> string` signature is unchanged. The three 11.3 adjustments from "If the package moves to 11.3" were applied (`TextTokenWriter` two-arg ctor, `MetadataFile` overload, `MarkDefinitionStart`, `isHoverOnly`). `Core.sln` builds with zero warnings, and running `Core.exe` leaves every `AsText` byte-for-byte unchanged with a sane first `IdentifierRange` (the spike was not run as a separate artifact). The "Later" wiring -- `All.json`, the `MethodInfo` record, the SQLite schema, the TypeScript side -- remains out of scope.
 Scope: what the new data is, and the Core code that extracts it out of ICSharpCode.Decompiler.
 Out of scope, deliberately: putting it into `All.json`, the `MethodInfo` record, the SQLite schema, and reading it in TypeScript.
 The hard part is the library, so the plan stops at a method that returns the data.
