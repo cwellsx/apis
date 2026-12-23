@@ -52,8 +52,6 @@ namespace Core.CecilToLifted.Private
         private static readonly Regex ExtensionContainerPattern = new(@"^<[GM]>\$", RegexOptions.Compiled);
         internal static bool IsExtensionContainer(this TypeDefinition typeDefinition) => ExtensionContainerPattern.IsMatch(typeDefinition.Name);
 
-        //
-
         internal static string AssemblyName(this MethodDefinition methodDefinition) => methodDefinition.Module.Assembly.Name.Name;
 
         internal static string ReferencedAssemblyName(this TypeReference typeReference) => GetReferencedAssembly(typeReference)?.Name ?? "?";
@@ -117,6 +115,8 @@ namespace Core.CecilToLifted.Private
             typeDefinition.BaseType.FullName != "System.Attribute" &&
             !typeDefinition.FullName.StartsWith("<PrivateImplementationDetails>") &&
             !typeDefinition.FullName.StartsWith("<>f__AnonymousType") &&
+            !typeDefinition.FullName.StartsWith("<>y__InlineArray") &&
+            !typeDefinition.FullName.StartsWith("<>z__ReadOnly") &&
             typeDefinition.Name != "Resources" &&
             !typeDefinition.IsFixedBuffer() &&
             !typeDefinition.IsExtensionContainer();

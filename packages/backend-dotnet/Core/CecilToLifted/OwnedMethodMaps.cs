@@ -80,6 +80,12 @@ namespace Core.CecilToLifted
             {
                 if (!methodData.DeclaringType.IsCompilerGenerated())
                 {
+                    if (mapCompilerTypes.ContainsKey(typeDefinition.MetadataToken))
+                    {
+                        Logger.LogWarning(typeDefinition.FullName);
+                        Logger.LogWarning(methodData.FullName);
+                        Logger.LogWarning(mapCompilerTypes[typeDefinition.MetadataToken].FullName);
+                    }
                     mapCompilerTypes.Add(typeDefinition.MetadataToken, methodData);
                 }
                 if (mapLambdaMethods.TryGetValue(methodData.MetadataToken, out var ownerMethodData))

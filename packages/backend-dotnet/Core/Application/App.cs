@@ -96,6 +96,7 @@ namespace Core.Application
                 }
                 catch (Exception e)
                 {
+                    Logger.LogError(e);
                     exceptions.Add($"{assemblyData.Name} -- {e.Message}");
                 }
             }

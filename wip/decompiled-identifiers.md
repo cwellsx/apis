@@ -333,6 +333,8 @@ Two consequences for that work, worth keeping when it starts:
 
 The identifiers plan resumes unchanged once that lands: nothing above depends on the data shape, and the markdown snapshot taken before the upgrade is what makes its `AsText` churn readable.
 
+Update: the "read-only array helper" case above is now settled. Roslyn's read-only-list helpers (`<>z__ReadOnlyArray`1`, `<>z__ReadOnlyList`1`, `<>z__ReadOnlySingleElementList`1`, and the `Enumerator` nested in the last one -- all sharing the `<>z__ReadOnly` prefix) and its InlineArray kin (`<>y__InlineArray`, first seen in `System.Reflection.Metadata` 9.0.0 from the 11.3 package) were new to the upgrade, and are now insignificant: `IsSignificant` rejects both by full-name prefix (so the nested `Enumerator` is classified too) -- excluded rather than given an owner, since many user methods construct the same helper.
+
 ## Steps
 
 1. **Spike, to prove the text is unchanged and to see what the writer reports -- throwaway code.** Add a temporary method to `AssemblyDecompiler` that decompiles one known token twice: once with `DecompileAsString`, once with the writer pipeline below, and compares the two strings. Then dump the recordings with `asText.Substring(Start, End - Start)` and the entity each one resolves to. Trigger it from `App.LoadAssemblies` behind an environment variable, or from `Program.cs`, then delete it. What to record:
