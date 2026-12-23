@@ -52,3 +52,8 @@ There are three output formats: JSON, YAML and markdown.
 ### CoreJsonConverter
 
 - Serializes only the Id value from any TypeId
+
+### IdentifierRange
+
+- Serializes each range as `{ "start": ..., "end": ..., "id": ... }`
+- `id` is a bare metadata token when `AssemblyName` is null, otherwise `assembly|token`

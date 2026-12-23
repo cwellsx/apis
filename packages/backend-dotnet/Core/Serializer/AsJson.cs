@@ -29,6 +29,8 @@ namespace Core.Serializer
                     new MethodIdConverter(),
                     new LocalMethodIdConverter(),
                     new BaseMethodIdConverter(),
+
+                    new IdentifierRangeConverter(),
                 }
             });
             return json;

@@ -1,4 +1,5 @@
 ﻿using Core.CecilToLifted;
+using Core.Decompiler;
 using Core.Id.Comparers;
 using Core.Id.Methods;
 using Core.Output;
@@ -14,7 +15,7 @@ namespace Core.CecilToOutput
         internal static Dictionary<LocalMethodId, MethodInfo> Convert(
             string assemblyName,
             MethodSummary[] methodSummaries,
-            Func<int, string> decompile,
+            Func<int, DecompiledMethod> decompile,
             TokenMaps tokenMaps,
             LiftGenericParameter liftGenericParameter
             )
@@ -37,7 +38,7 @@ namespace Core.CecilToOutput
             _toMethodId = new ToMethodId(assemblyName, tokenMaps, liftGenericParameter);
         }
 
-        internal MethodInfo Convert(MethodSummary methodSummary, string asText)
+        internal MethodInfo Convert(MethodSummary methodSummary, DecompiledMethod decompiled)
         {
             Assert(!methodSummary.IsCompilerGenerated);
             // Need to ensure references are unique -- they're stored in an SQLite table with from+to as a key field.
@@ -45,7 +46,7 @@ namespace Core.CecilToOutput
             var argued = methodSummary.Argued.Select(_toMethodId.Convert).Distinct(s_FullMethodIdComparer).Where(value => !called.Contains(value));
             var locals = methodSummary.Locals.Select(_toTypeId.Convert);
 
-            return new MethodInfo(asText, called.ToArrayOrNull(), argued.ToArrayOrNull(), locals.ToArrayOrNull());
+            return new MethodInfo(decompiled.AsText, decompiled.Identifiers.ToArrayOrNull(), called.ToArrayOrNull(), argued.ToArrayOrNull(), locals.ToArrayOrNull());
         }
     }
 }

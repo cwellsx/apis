@@ -10,11 +10,13 @@ namespace Core.Decompiler
 {
     internal class AssemblyDecompiler
     {
+        readonly string _assemblyName;
         CSharpDecompiler _decompiler;
         DecompilerSettings _settings;
 
         internal AssemblyDecompiler(string assemblyName, AssemblyResolver assemblyResolver)
         {
+            _assemblyName = assemblyName;
             var peFile = assemblyResolver.Resolve(new Loader.AssemblyReference(assemblyName, null));
 
             if (peFile == null)
@@ -41,7 +43,7 @@ namespace Core.Decompiler
             // ISymbol and reports it as a reference, which is what IdentifierTextOutput records.
             // The visitor puts its spacing and comment decorators around the writer itself,
             // so the text is what DecompileAsString would have produced.
-            var output = new IdentifierTextOutput();
+            var output = new IdentifierTextOutput(_assemblyName);
             var tokenWriter = new TextTokenWriter(output, _settings);
             tree.AcceptVisitor(new CSharpOutputVisitor(tokenWriter, _settings.CSharpFormattingOptions));
 

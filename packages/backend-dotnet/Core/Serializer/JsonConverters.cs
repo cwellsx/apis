@@ -70,4 +70,31 @@ namespace Core.Serializer.JsonConverters
     public class MethodIdConverter : IdConverter<MethodId, IMethodId> { }
     public class LocalMethodIdConverter : IdConverter<LocalMethodId, ILocalMethodId> { }
     public class BaseMethodIdConverter : IdConverter<BaseMethodId, IBaseMethodId> { }
+
+    // IdentifierRange writes the same id shapes the method ids use: a bare metadata token
+    // when AssemblyName is null (the entity is in the enclosing assembly), and
+    // "assembly|token" otherwise. Matches MethodId = MetadataToken | BrandedId.
+    public class IdentifierRangeConverter : JsonConverter<IdentifierRange>
+    {
+        public override IdentifierRange Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            throw new NotSupportedException("Deserialization not supported");
+        }
+
+        public override void Write(Utf8JsonWriter writer, IdentifierRange value, JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber("start", value.Start);
+            writer.WriteNumber("end", value.End);
+            if (value.AssemblyName is null)
+            {
+                writer.WriteNumber("id", value.MetadataToken);
+            }
+            else
+            {
+                writer.WriteString("id", $"{value.AssemblyName}|{value.MetadataToken}");
+            }
+            writer.WriteEndObject();
+        }
+    }
 }

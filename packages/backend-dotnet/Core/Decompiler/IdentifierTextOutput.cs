@@ -1,3 +1,4 @@
+using Core.Output;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Disassembler;
 using ICSharpCode.Decompiler.Metadata;
@@ -12,10 +13,16 @@ namespace Core.Decompiler
 {
     internal sealed class IdentifierTextOutput : ITextOutput
     {
+        readonly string _localAssemblyName;
         readonly StringBuilder _buffer = new();
         readonly List<IdentifierRange> _identifiers = new();
         int _indentation;
         bool _atLineStart = true;
+
+        internal IdentifierTextOutput(string localAssemblyName)
+        {
+            _localAssemblyName = localAssemblyName;
+        }
 
         public string IndentationString { get; set; } = "\t";
 
@@ -91,7 +98,7 @@ namespace Core.Decompiler
                 _identifiers.Add(new IdentifierRange(
                     _buffer.Length,
                     _buffer.Length + text.Length,
-                    entity.ParentModule.AssemblyName,
+                    entity.ParentModule.AssemblyName == _localAssemblyName ? null : entity.ParentModule.AssemblyName,
                     MetadataTokens.GetToken(entity.MetadataToken)
                 ));
             }

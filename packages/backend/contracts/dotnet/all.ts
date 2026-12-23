@@ -1,5 +1,5 @@
 import { Access } from "./access";
-import { BaseMethodId, GenericParam, LocalTypeId, MethodId, Specification, TypeId } from "./id";
+import { BaseMethodId, BrandedId, GenericParam, LocalTypeId, MethodId, Specification, TypeId } from "./id";
 import { EventMember, FieldMember, MethodMember, PropertyMember } from "./members";
 
 export type AssemblyMap<T> = { [assemblyName: string]: T };
@@ -38,7 +38,9 @@ type AssemblyInfo = {
   methodSpecs: TokenMap<MethodSpecData>;
 };
 
-export type MethodInfo = { asText: string; called?: MethodId[]; argued?: MethodId[]; locals?: TypeId[] };
+export type IdentifierRange = { start: number; end: number; id: number | BrandedId };
+
+export type MethodInfo = { asText: string; identifiers?: IdentifierRange[]; called?: MethodId[]; argued?: MethodId[]; locals?: TypeId[] };
 
 export type All = {
   assemblies: AssemblyMap<AssemblyInfo>;

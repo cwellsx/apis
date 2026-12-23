@@ -1,3 +1,5 @@
+using Core.Output;
+
 namespace Core.Decompiler
 {
     /// <summary>

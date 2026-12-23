@@ -49,8 +49,23 @@ namespace Core.Output
     public record Parameter(string Name, TypeId Type);
     public record MethodMember(string Name, Access Access, bool? IsStatic, bool? IsConstructor, GenericParameterId[]? GenericParameters, Parameter[]? Parameters, TypeId ReturnType, string[]? Attributes, int MetadataToken);
 
+    /// <summary>
+    /// One identifier in a decompiled body: a range in AsText, and the entity it names.
+    /// Start is inclusive and End is exclusive, both UTF-16 code unit indices into AsText,
+    /// so AsText.Substring(Start, End - Start) is the identifier as printed.
+    /// AssemblyName is null when the entity is defined in the same assembly as the method
+    /// being decompiled -- its token is then valid in that enclosing assembly -- and
+    /// otherwise it is the defining assembly's short name.
+    /// </summary>
+    public readonly record struct IdentifierRange(
+        int Start,
+        int End,
+        string? AssemblyName,
+        int MetadataToken
+    );
+
     // a shorter version of MethodDetails
-    public record MethodInfo(string AsText, MethodId[]? Called, MethodId[]? Argued, TypeId[]? Locals);
+    public record MethodInfo(string AsText, IdentifierRange[]? Identifiers, MethodId[]? Called, MethodId[]? Argued, TypeId[]? Locals);
 
     // constructed signature specifications
     public record TypeSpecData(TypeId Resolved, TypeId[]? GenericTypeArguments, string? Suffix);

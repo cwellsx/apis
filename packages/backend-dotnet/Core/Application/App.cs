@@ -90,7 +90,7 @@ namespace Core.Application
 
                     var decompiler = new Decompiler.AssemblyDecompiler(assemblyName, ilspyAssemblyResolver);
 
-                    var methodInfos = ToMethodInfo.Convert(assemblyName, methodSummaries, decompiler.DecompileMethod, tokenMaps, compilerGenerated.LiftGenericParameter);
+                    var methodInfos = ToMethodInfo.Convert(assemblyName, methodSummaries, decompiler.DecompileMethodWithIdentifiers, tokenMaps, compilerGenerated.LiftGenericParameter);
 
                     assemblyMethods.Add(assemblyName, methodInfos);
                 }
