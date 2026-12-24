@@ -1,8 +1,11 @@
 import * as Dotnet from "../contracts-dotnet";
+import { NodeType, TextId, textToNodeId, type AnyNodeType } from "../contracts-ui";
 import * as SqlCommon from "../sqlCommon";
 import { assert, findLongestPrefix, getOrSet, getOrThrow } from "../utils";
+import { ItemDefId } from "./idAny";
 import * as IdCast from "./idCast";
 import * as IdTest from "./idTest";
+import { anyIdToText } from "./idText";
 import * as Id from "./idTypes";
 import * as MemberJson from "./insertMemberJson";
 import * as Schema from "./schema";
@@ -405,10 +408,34 @@ export const getAllMethodInfos = (all: Dotnet.All, assemblyIds: MapAssemblyIds, 
 
   // decompiled
 
+  const toTextId = (identifier: Dotnet.IdentifierRange, assemblyId: Id.AssemblyId): TextId => {
+    // a bare token lives in the method's own assembly; a branded one names its assembly explicitly
+    const getItemDefId = (id: number | Dotnet.BrandedId): ItemDefId => {
+      if (Dotnet.isMetadataToken(id)) return { assemblyId, id: id as Id.AnyItemDefId };
+      const split = Dotnet.spitBrandedId(id);
+      return { assemblyId: getOrThrow(assemblyIds, split[0]), id: split[1] as Id.AnyItemDefId };
+    };
+
+    const toNodeType = (token: Id.AnyItemDefId): AnyNodeType | undefined => {
+      const table = token >>> 24;
+      if (table == 0x02) return NodeType.Type; // TypeDef
+      if (table == 0x06) return NodeType.Method; // MethodDef
+      return undefined;
+    };
+
+    const itemDefId = getItemDefId(identifier.id);
+    const nodeId = textToNodeId(anyIdToText(itemDefId));
+    const type = toNodeType(itemDefId.id);
+    return type
+      ? { start: identifier.start, end: identifier.end, nodeId, type }
+      : { start: identifier.start, end: identifier.end, nodeId };
+  };
+
   const decompiled: Schema.Decompiled[] = allMethodInfos.map((value) => ({
     assemblyId: value.assemblyId,
     id: value.methodDefId,
     asText: value.asText,
+    textIds: (value.identifiers ?? []).map((identifier) => toTextId(identifier, value.assemblyId)),
   }));
 
   // calls

@@ -1,6 +1,7 @@
 import { SqlDatabase, SqlTable } from "sqlio";
 import type { DotnetOptions } from "../contracts-config";
 import { defaultDotnetOptions } from "../contracts-config";
+import { TextId } from "../contracts-ui";
 import * as SqlCommon from "../sqlCommon";
 import { log } from "../utils";
 import type * as IdAny from "./idAny";
@@ -10,7 +11,7 @@ import { textToViewId, viewIdToText } from "./idView";
 import { MembersJson } from "./schemaMemberJson";
 import { ViewType } from "./viewType";
 
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 // config
 
@@ -112,7 +113,8 @@ export type GenericParam = {
   name: string;
 };
 
-export type Decompiled = { assemblyId: Id.AssemblyId; id: Id.MethodDefId; asText: string };
+export type Decompiled = { assemblyId: Id.AssemblyId; id: Id.MethodDefId; asText: string; textIds: TextId[] };
+
 export type Call = {
   fromAssemblyId: Id.AssemblyId;
   fromId: Id.MethodDefId;
@@ -272,7 +274,7 @@ const row: DotnetTableRowMap = {
     name: "foo",
   },
 
-  decompiled: { assemblyId: zero.assemblyId, id: zero.methodDefId, asText: "foo" },
+  decompiled: { assemblyId: zero.assemblyId, id: zero.methodDefId, asText: "foo", textIds: [] },
 
   calls: {
     fromAssemblyId: zero.assemblyId,

@@ -1,6 +1,5 @@
 export type { AnyEvent, FilterEvent, GraphEvent, NewNodeState } from "./anyEvent";
 export type { AnyView, ImageView, NodeView, TextView } from "./anyView";
-export type { EdgeInfo, EdgeLabels, EdgeNodes, EdgePopups, Label, NodeCallRow, NodeInfo, NodePopups } from "./popup";
 export type { Image } from "./image";
 export type { MethodName } from "./methodName";
 export { isClosed, isLeaf, isMixed, isParent, isVisibleOrMixed } from "./node";
@@ -10,4 +9,6 @@ export type { EdgeId, NodeId } from "./nodeId";
 export type { NodeState } from "./nodeState";
 export { NodeType } from "./nodeType";
 export type { AnyDotnetType, AnyGroupType, AnyLeafType, AnyNodeType, RootNodeType } from "./nodeTypes";
+export type { EdgeInfo, EdgeLabels, EdgeNodes, EdgePopups, Label, NodeCallRow, NodeInfo, NodePopups } from "./popup";
+export type { TextId } from "./textId";
 export type { Access, MemberInfo, Members, Named, Namespace, Type } from "./types";
