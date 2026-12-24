@@ -46,9 +46,7 @@ x a YamlDotNet
       │   ├─. a System.ComponentModel
       │   └─. a System.ComponentModel.TypeConverter
       ├─. a System.Console
-      ├─. g System.Diagnostics
-      │   ├─. a System.Diagnostics.FileVersionInfo
-      │   └─. a System.Diagnostics.TraceSource
+      ├─. a System.Diagnostics.TraceSource
       ├─. g System.IO
       │   ├─. a System.IO.Compression
       │   └─. a System.IO.MemoryMappedFiles
