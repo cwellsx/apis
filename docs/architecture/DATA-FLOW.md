@@ -59,4 +59,5 @@ selected view (dotnet / custom)
 UI events -- expand, collapse, filter, menu, options -- flow back through `PresenterApi`. Each is applied where
 it belongs, to node state or to the view's options, both of which are stored in SQLite; the views are then
 re-rendered and sent again. A batch of events may also ask for the menu items or the options as extra views,
-which is how the options panel learns what was stored.
+which is how the options panel learns what was stored. One event answers without the re-render: a click on a
+leaf asks for the node's details, and the presenter returns the new `details` view on its own.

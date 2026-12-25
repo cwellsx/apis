@@ -1,0 +1,187 @@
+{
+ "label": {
+  "label": "Main",
+  "nodeId": {
+   "nodeId": "1073741825|100663305"
+  },
+  "type": "m"
+ },
+ "asText": "using System;\r\nusing Core.Test;\r\n\r\nprivate static int Main(string[] args)\r\n{\r\n\tSelfTest.Run();\r\n\ttry\r\n\t{\r\n\t\tvar (directory, outFilename) = HandleArguments(args);\r\n\t\tRun(directory, outFilename);\r\n\t\treturn 0;\r\n\t}\r\n\tcatch (Exception ex)\r\n\t{\r\n\t\tLogger.LogError(ex);\r\n\t\treturn 1;\r\n\t}\r\n}\r\n",
+ "textIds": [
+  {
+   "start": 50,
+   "end": 53,
+   "nodeId": {
+    "nodeId": "1073741830|33554772"
+   },
+   "type": "t"
+  },
+  {
+   "start": 54,
+   "end": 58,
+   "nodeId": {
+    "nodeId": "1073741825|100663305"
+   },
+   "type": "m"
+  },
+  {
+   "start": 59,
+   "end": 65,
+   "nodeId": {
+    "nodeId": "1073741830|33554615"
+   },
+   "type": "t"
+  },
+  {
+   "start": 79,
+   "end": 87,
+   "nodeId": {
+    "nodeId": "1073741829|33554449"
+   },
+   "type": "t"
+  },
+  {
+   "start": 88,
+   "end": 91,
+   "nodeId": {
+    "nodeId": "1073741829|100663336"
+   },
+   "type": "m"
+  },
+  {
+   "start": 91,
+   "end": 92,
+   "nodeId": {
+    "nodeId": "1073741829|100663336"
+   },
+   "type": "m"
+  },
+  {
+   "start": 92,
+   "end": 93,
+   "nodeId": {
+    "nodeId": "1073741829|100663336"
+   },
+   "type": "m"
+  },
+  {
+   "start": 139,
+   "end": 154,
+   "nodeId": {
+    "nodeId": "1073741825|100663306"
+   },
+   "type": "m"
+  },
+  {
+   "start": 154,
+   "end": 155,
+   "nodeId": {
+    "nodeId": "1073741825|100663306"
+   },
+   "type": "m"
+  },
+  {
+   "start": 159,
+   "end": 160,
+   "nodeId": {
+    "nodeId": "1073741825|100663306"
+   },
+   "type": "m"
+  },
+  {
+   "start": 165,
+   "end": 168,
+   "nodeId": {
+    "nodeId": "1073741825|100663307"
+   },
+   "type": "m"
+  },
+  {
+   "start": 168,
+   "end": 169,
+   "nodeId": {
+    "nodeId": "1073741825|100663307"
+   },
+   "type": "m"
+  },
+  {
+   "start": 178,
+   "end": 179,
+   "nodeId": {
+    "nodeId": "1073741825|100663307"
+   },
+   "type": "m"
+  },
+  {
+   "start": 191,
+   "end": 192,
+   "nodeId": {
+    "nodeId": "1073741825|100663307"
+   },
+   "type": "m"
+  },
+  {
+   "start": 220,
+   "end": 229,
+   "nodeId": {
+    "nodeId": "1073741830|33554566"
+   },
+   "type": "t"
+  },
+  {
+   "start": 241,
+   "end": 247,
+   "nodeId": {
+    "nodeId": "1073741825|33554436"
+   },
+   "type": "t"
+  },
+  {
+   "start": 248,
+   "end": 256,
+   "nodeId": {
+    "nodeId": "1073741825|100663304"
+   },
+   "type": "m"
+  },
+  {
+   "start": 256,
+   "end": 257,
+   "nodeId": {
+    "nodeId": "1073741825|100663304"
+   },
+   "type": "m"
+  },
+  {
+   "start": 259,
+   "end": 260,
+   "nodeId": {
+    "nodeId": "1073741825|100663304"
+   },
+   "type": "m"
+  }
+ ],
+ "ancestors": [
+  {
+   "label": "Program",
+   "nodeId": {
+    "nodeId": "1073741825|33554437"
+   },
+   "type": "t"
+  },
+  {
+   "label": "Core",
+   "nodeId": {
+    "nodeId": "1073741825|1090519041"
+   },
+   "type": "n"
+  },
+  {
+   "label": "Core",
+   "nodeId": {
+    "nodeId": "0|1073741825"
+   },
+   "type": "a"
+  }
+ ]
+}

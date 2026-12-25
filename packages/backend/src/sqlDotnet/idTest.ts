@@ -27,6 +27,7 @@ export const isBaseTypeId = (id: Id.TypeId): id is Id.BaseTypeId => isTypeDefId(
 
 export const isAssemblyId = (id: Id.AnyId): id is Id.AssemblyId => isTableId(id, BoxedId.Assembly);
 export const isGroupId = (id: Id.AnyId): id is Id.GroupId => isTableId(id, BoxedId.Group);
+export const isMethodDefId = (id: Id.AnyId): id is Id.MethodDefId => isTableId(id, TableId.MethodDef);
 
 // every id which lives inside an assembly: a namespace, or a type or method in any of their forms. The tables are the
 // whole of Id.AnyItemId -- a member id is not one, since members are not nodes.

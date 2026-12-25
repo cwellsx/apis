@@ -2,13 +2,14 @@ import { assert, log } from "backend-api";
 import type { DotnetOptions } from "backend-config";
 import * as fs from "fs";
 import * as path from "path";
-import { AnyNodeType, Node, NodeType, RootNodeType } from "sut/contracts-ui";
+import { AnyNodeType, Node, NodeType, RootNodeType, textToNodeId } from "sut/contracts-ui";
 import { createImage } from "sut/image/renderImage";
-import type { ViewType } from "sut/sqlDotnet";
+import { anyIdToText, type ViewType } from "sut/sqlDotnet";
 import type { Tables } from "sut/sqlDotnet/schema";
 import type { GraphNodes, ViewState } from "sut/types";
 import { stringify } from "sut/utils";
 import { createDotnetViewState } from "sut/viewDotnet/createDotnetViewState";
+import { getMethodDetails } from "sut/viewDotnet/getMethodDetails";
 import { printForest } from "test/utils/printForest";
 import { printVisibleCalls } from "test/utils/printVisibleCalls";
 import { createDotnetTables } from "./utils/createDotnetTables";
@@ -293,6 +294,36 @@ describe("testViewStates", function () {
         printTestLines(file, `${filenameRoot}.calls.txt`, printVisibleCalls(graphNodes));
         // pinned too, so that this view is not the one with no record: the step used to write its files and compare none
         checkSnapshots(file, getSnapshotFilenames(filenameRoot));
+      });
+    });
+
+    // The details of a leaf, pinned as the steps are: the method the presenter returns when its node is clicked,
+    // found through the tables the same way -- a nodeId which is the method's own, and a store which is open
+    describe("details", function () {
+      it("shows the details of Core.Program.Main", function () {
+        const core = tables.assemblies.selectOne({ name: "Core" });
+        assert(!!core);
+        const program = tables.typeNames.selectOne({ assemblyId: core.id, name: "Program" });
+        assert(!!program);
+        const main = tables.methodNames.selectOne({ assemblyId: core.id, typeId: program.id, name: "Main" });
+        assert(!!main);
+
+        const nodeId = textToNodeId(anyIdToText({ assemblyId: core.id, id: main.id }));
+        const details = getMethodDetails(tables, nodeId);
+
+        // what a details view is, whatever else changes: the method itself, its chain of declaring types with the
+        // namespace and assembly, and the decompiled text its identifiers are marked up in
+        assert(details.label.label === "Main");
+        assert(details.label.nodeId === nodeId);
+        assert(details.label.type === NodeType.Method);
+        assert(details.ancestors.map((ancestor) => ancestor.label).join(".") === "Program.Core.Core");
+        assert(details.ancestors.map((ancestor) => ancestor.type).join("-") === "t-n-a");
+        assert(details.asText.length != 0);
+        assert(Array.isArray(details.textIds));
+
+        const filename = "details-Core.Program.Main.txt";
+        printTestLines(outputViewState.file, filename, [stringify(details)]);
+        checkSnapshots(outputViewState.file, [filename]);
       });
     });
   });

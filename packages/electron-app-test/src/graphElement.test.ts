@@ -31,9 +31,9 @@ describe("toGraphElement", () => {
   });
 
   test("keeps the classes which are not graph classes, without being confused by them", () => {
-    // The renderer adds its own markers to the nodes it makes clickable, and they must not be mistaken for
-    // GraphViz's classes, which are what says which kind of element this is. This is also the pair of
-    // classes the click handler tells apart: only the first is clickable.
+    // GraphViz merges the renderer's marker into the class, so a node's classes hold both it and the graph
+    // class. The click handler reads the pair: the two markers which make a node clickable are "collapsible"
+    // and "leaf".
     expect(toGraphElement(svgElement("g", { id: "x", class: "node collapsible" }))).toEqual({
       id: "x",
       graphClass: "node",

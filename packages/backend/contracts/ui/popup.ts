@@ -1,10 +1,5 @@
-import { Node } from "./node";
-import { NodeId } from "./nodeId";
-import { AnyNodeType } from "./nodeTypes";
-
-// the node type is what a popup shows an icon for, so that a row says what kind of thing each end is: a namespace
-// and a type are otherwise indistinguishable by name alone
-export type Label = { label: string; nodeId: NodeId; type: AnyNodeType };
+import type { Label } from "./label";
+import type { Node } from "./node";
 
 type EdgeT<T> = { client: T; server: T };
 

@@ -68,11 +68,15 @@ export const Graph: React.FunctionComponent<GraphProps> = (props: GraphProps) =>
       ? "ctrlKey"
       : undefined;
 
-  // A node which can be opened or closed carries this class, whether it is closed -- emitted as a node -- or
-  // open -- emitted as a cluster. It is the same marker the injected style colours green. A leaf and an edge
-  // do not carry it, and are not clickable yet, so clicking one sends nothing at all.
+  // A node which can be opened or closed carries the "collapsible" class whether it is closed -- emitted as a
+  // node -- or open -- emitted as a cluster; a leaf which has details carries the "leaf" class. Both are
+  // clickable, and the injected style colours them so: a collapsible node green and a leaf blue. An assembly
+  // reference -- a leaf which is an assembly, with no details -- carries the "assem-ref" class instead, and an
+  // edge carries neither of the node classes, so clicking them sends nothing at all.
   const getClickableNodeId = (graphElement: GraphElement): NodeId | undefined =>
-    graphElement.classNames.includes("collapsible") ? textToNodeId(graphElement.id) : undefined;
+    graphElement.classNames.includes("collapsible") || graphElement.classNames.includes("leaf")
+      ? textToNodeId(graphElement.id)
+      : undefined;
 
   const onClick = (e: React.MouseEvent) => {
     const target = e.target;

@@ -1,4 +1,5 @@
-import { AnyNodeType, isLeaf, Node, nodeIdToText } from "../contracts-ui";
+import type { AnyNodeType, Node } from "../contracts-ui";
+import { isLeaf, NodeType, nodeIdToText } from "../contracts-ui";
 
 export type DotNode = {
   id: string;
@@ -16,8 +17,9 @@ export const toDotNode = (node: Node): DotNode => {
   const id = nodeIdToText(node.nodeId);
   const label = node.label;
   // A node which can be opened or closed is clickable, and the renderer colours it differently from a leaf.
-  // GraphViz merges this with its own class, so the element ends up as e.g. class="node collapsible"
-  const className = isLeaf(node) ? "leaf" : "collapsible";
+  // GraphViz merges this with its own class, so the element ends up as e.g. class="node collapsible".
+  // A leaf which is an assembly is an assembly reference: it has no details to show, so it is not clickable.
+  const className = isLeaf(node) ? (node.type === NodeType.Assembly ? "assem-ref" : "leaf") : "collapsible";
   const shortLabel = getShortLabel(node.label, node.parent?.label);
   const nodeType = node.type;
 

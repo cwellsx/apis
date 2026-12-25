@@ -1,6 +1,7 @@
 import { MenuItem } from "../contracts-app";
 import type { AnyOptions, CustomOptions } from "../contracts-config";
 import { isDotnetOptions } from "../contracts-config";
+import type { DetailsView, NodeId } from "../contracts-ui";
 import { IdView } from "../id0";
 import { SelectedView } from "../presenter";
 import { SqlCustom } from "../sqlCustom";
@@ -42,6 +43,13 @@ export const createCustomSelectedView = (sqlTables: SqlCustom.Tables): SelectedV
 
   const getMenuItems = (): MenuItem[] => [{ type: "normal", label: "Reset", menuItemId: "reset" }];
 
+  // the details of the node which was clicked, independent of the view state -- a custom leaf will answer with the
+  // element's own details, read from the store; until then the view carries only the node's identity
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const getDetails = (nodeId: NodeId): DetailsView => {
+    throw new Error("getDetails is not yet implemented");
+  };
+
   // The store is released once, however often it is asked for: the app closes it when the source is replaced and again
   // when the window goes, and SQLite throws on a handle which is already closed
   let isClosed = false;
@@ -65,6 +73,7 @@ export const createCustomSelectedView = (sqlTables: SqlCustom.Tables): SelectedV
       viewState = createViewState();
     },
     getMenuItems,
+    getDetails,
     onMenuItem,
     hasParentEdges: true,
     close,

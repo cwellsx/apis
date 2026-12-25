@@ -98,8 +98,13 @@ export const insertSvgMap = (
     stroke: green;
     stroke-width: 2;
   }
-  /* a leaf node is not clickable yet, and neither is an edge */
+  /* a leaf which has details is blue, the colour which says its click is sent; an assembly reference -- a leaf
+     which is an assembly, with no details -- is not clickable, and stays red as an edge does */
   .leaf:hover > polygon {
+    stroke: blue;
+    stroke-width: 2;
+  }
+  .assem-ref:hover > polygon {
     stroke: red;
     stroke-width: 2;
   }

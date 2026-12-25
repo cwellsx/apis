@@ -40,7 +40,8 @@ it describes leaves the graph -- which is what a state change that hides it does
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Click a **node which can be open or closed**           | Toggle it: a closed node opens, an open node closes. One round trip, then the graph is re-rendered.                 | built                                                                      |
 | Click an **open node's cluster** -- its border or label | The same as clicking the node, because an open node is emitted as a cluster rather than as a node.                  | built                                                                      |
-| Click a **leaf**                                       | Show its details. It currently raises instead of doing nothing, which is acceptable while the feature is developed. | planned                                                                    |
+| Click a **leaf which has details**                     | The backend answers with a new `details` view instead of re-rendering the graph; the renderer does not show it yet. | partial                                                                    |
+| Click an **assembly reference**                        | Nothing: the assembly's details are not shown, and the leaf is not clickable.                                       | built                                                                      |
 | Click an **edge**                                      | Show the edge's details. Not implemented, likewise.                                                                 | planned                                                                    |
 | Click the **background**                               | Nothing.                                                                                                            | built                                                                      |
 | **Double-click**                                       | Not used, deliberately.                                                                                             | --                                                                          |
@@ -52,20 +53,22 @@ cursor over the labels is suppressed as well, so the pointer is always the plain
 data-URI cursors were an early attempt and have been deleted, along with the dead `<area>` rules they lived
 in. Instead, hovering colours an element to say what a click would do.
 
-| Hovered element                    | Colour | Meaning                        |
-| ---------------------------------- | ------ | ------------------------------ |
-| a node which can be open or closed | green  | clicking it opens or closes it |
-| an edge, or a leaf node            | red    | clicking it does nothing yet   |
+| Hovered element                    | Colour | Meaning                                |
+| ---------------------------------- | ------ | -------------------------------------- |
+| a node which can be open or closed | green  | clicking it opens or closes it         |
+| a method leaf                      | blue   | its click is sent to the backend       |
+| an assembly reference              | red    | clicking it does nothing               |
+| an edge                            | red    | clicking it does nothing yet           |
 
 Every node and edge is coloured on hover, so the graph says what a click would do before it is made. Green
-means the click acts; red means it does not. The assignment is provisional -- edges and leaves are _meant_ to
-become clickable, for their details, and will turn green when they do -- so the rule is stable while the
-assignment is not.
+means the click acts on the node itself; blue marks a method leaf, whose click is sent to the backend even
+though its details are not implemented yet; and red means the click does nothing, which is what an edge --
+and an assembly reference -- gets.
 
-The colours are in the style `insertSvgMap` injects into the SVG, which strokes a hovered node green and a
-hovered edge or leaf red, and which makes the edge hit areas targets with a transparent stroke. Colour is
-the only channel, so a second one -- a dashed stroke, say -- belongs in the same style if colour alone proves
-too subtle.
+The colours are in the style `insertSvgMap` injects into the SVG, which strokes a hovered node that can be
+opened or closed green, a hovered method leaf blue, a hovered assembly reference or edge red, and which makes
+the edge hit areas targets with a transparent stroke. Colour is the only channel, so a second one -- a dashed
+stroke, say -- belongs in the same style if colour alone proves too subtle.
 
 Two things about that style are not obvious, and both are needed for the hover to work at all. A node's box
 is normally **unfilled**, and an unpainted interior is not hit-tested, so the style makes the box a target

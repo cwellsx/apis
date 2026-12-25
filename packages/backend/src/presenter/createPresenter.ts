@@ -1,5 +1,5 @@
 import { AppEvent, AppView, OpenDataSource, PresenterApi } from "../contracts-app";
-import type { FilterEvent, GraphEvent, Node } from "../contracts-ui";
+import type { Node } from "../contracts-ui";
 import { isClosed, isEdgeId } from "../contracts-ui";
 import { renderImage } from "../image";
 import { GraphNodes } from "../types";
@@ -31,15 +31,37 @@ export const createPresenter = async (selectedView: SelectedView): Promise<OpenD
 
     for (const event of events) {
       switch (event.type) {
-        case "graph":
-          onGraphEvent(event.payload);
-          break;
+        case "graph": {
+          // a graph event mostly mutates the view state
+          // except a leaf has no view state so a leaf click returns the leaf's details without mutating the view state
+
+          const { id /*, event*/ } = event.payload;
+          if (isEdgeId(id)) {
+            throw new Error("Edge details not yet implemented");
+          }
+          // else it's a node not an edge
+          const node = graphNodes.getNode(id);
+          if (graphNodes.leafType !== node.type) {
+            // this is a group -- toggle expanded -- if it was closed then it's now expanded or vice versa
+            selectedView.viewState.setNodeState(id, node.type, { isExpanded: isClosed(node) }, graphNodes);
+            break;
+          }
+          // else this is a leaf: its click asks for the node's details, which the selected view reads from its own
+          // store rather than from the view state; a details view is the whole answer, so the graph is not re-rendered
+          return [{ type: "details", payload: selectedView.getDetails(id) }];
+        }
+
         case "filter":
-          onFilterEvent(event.payload);
+          event.payload.forEach((newNodeState) => {
+            const { id, nodeType, nodeState } = newNodeState;
+            selectedView.viewState.setNodeState(id, nodeType, nodeState, graphNodes);
+          });
           break;
+
         case "menuItem":
           if (selectedView.onMenuItem(event.payload.menuItemId)) extraViews.push(showMenuItems());
           break;
+
         case "options":
           selectedView.options = event.payload;
           extraViews.push(showOptions());
@@ -49,29 +71,6 @@ export const createPresenter = async (selectedView: SelectedView): Promise<OpenD
 
     const result = await showViews(extraViews);
     return result;
-  };
-
-  const onGraphEvent = (graphEvent: GraphEvent): void => {
-    const { id /*, event*/ } = graphEvent;
-    if (isEdgeId(id)) {
-      throw new Error("Edge details not yet implemented");
-    }
-    // else it's a node not an edge
-    const node = graphNodes.getNode(id);
-    if (graphNodes.leafType !== node.type) {
-      // this is a group -- toggle expanded -- if it was closed then it's now expanded or vice versa
-      selectedView.viewState.setNodeState(id, node.type, { isExpanded: isClosed(node) }, graphNodes);
-      return;
-    }
-    // else this is a leaf
-    throw new Error("showMDetails is not yet implemented");
-  };
-
-  const onFilterEvent = (filterEvent: FilterEvent): void => {
-    filterEvent.forEach((newNodeState) => {
-      const { id, nodeType, nodeState } = newNodeState;
-      selectedView.viewState.setNodeState(id, nodeType, nodeState, graphNodes);
-    });
   };
 
   // the start-up sends the menu, and the options so that the panel can show them

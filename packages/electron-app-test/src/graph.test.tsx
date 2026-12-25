@@ -44,7 +44,7 @@ const nodeId = "1073741825";
 // a node which can be opened or closed: emitted as a node while closed and as a cluster while open
 const clusterId = "999";
 const insideClusterId = "1000";
-// a leaf: a node which cannot be opened, so clicking it does nothing yet
+// a leaf: a node which cannot be opened, so clicking it is sent rather than toggled
 const leafNodeId = "1073741828";
 // this edge is not in edgePopups, i.e. its bundle is unknown
 const noDataEdgeId = "1073741828||1073741825";
@@ -326,14 +326,15 @@ test("sends a click on an open node's cluster, and on a node inside it, as that 
   expect(sentIds()).toEqual([textToNodeId(clusterId), textToNodeId(insideClusterId)]);
 });
 
-// a leaf and an edge are not clickable yet, so the renderer sends nothing and there is nothing to fail
-test("sends nothing when a leaf or an edge is clicked", () => {
+// a leaf has nothing to toggle, but it is a node, so its click is still sent to the backend; an edge is not a
+// node and its click sends nothing
+test("sends a click on a leaf as that node's id, and nothing when an edge is clicked", () => {
   const { leaf, edge } = renderGraph();
 
   fireEvent.click(leaf.firstElementChild as Element);
   fireEvent.click(edge.firstElementChild as Element);
 
-  expect(sentIds()).toEqual([]);
+  expect(sentIds()).toEqual([textToNodeId(leafNodeId)]);
 });
 
 // a node's popup is its children in one column and its calls in the other, and the arrow on a call is the only thing

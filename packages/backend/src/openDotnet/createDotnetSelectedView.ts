@@ -1,12 +1,13 @@
 import { MenuItem } from "../contracts-app";
 import type { AnyOptions, DotnetOptions } from "../contracts-config";
 import { isDotnetOptions } from "../contracts-config";
+import type { DetailsView, NodeId } from "../contracts-ui";
 import { IdView } from "../id0";
 import { SelectedView } from "../presenter";
 import { Sql } from "../sqlDotnet";
 import type { ViewState } from "../types";
 import { assert } from "../utils";
-import { createDotnetViewState } from "../viewDotnet";
+import { createDotnetViewState, getMethodDetails } from "../viewDotnet";
 
 export const createDotnetSelectedView = (sqlTables: Sql.Tables): SelectedView => {
   const initialView = (): Sql.View => {
@@ -61,6 +62,8 @@ export const createDotnetSelectedView = (sqlTables: Sql.Tables): SelectedView =>
     { type: "normal", label: "Reset", menuItemId: "reset" },
   ];
 
+  const getDetails = (nodeId: NodeId): DetailsView => getMethodDetails(sqlTables, nodeId);
+
   // The store is released once, however often it is asked for: the app closes it when the source is replaced and again
   // when the window goes, and SQLite throws on a handle which is already closed
   let isClosed = false;
@@ -88,6 +91,7 @@ export const createDotnetSelectedView = (sqlTables: Sql.Tables): SelectedView =>
       viewState = createViewState();
     },
     getMenuItems,
+    getDetails,
     onMenuItem,
     hasParentEdges: false,
     close,
