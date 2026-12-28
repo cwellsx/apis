@@ -29,6 +29,14 @@ const jsonModel: Flex.IJsonModel = {
         weight: 50,
         children: [{ type: "tab", id: "tGraph", name: "Graph", component: "graph" }],
       },
+      {
+        // the details of a clicked leaf, in their own right-hand column: the tab is always here, and empty until a
+        // leaf is asked for
+        type: "tabset",
+        id: "tsDetails",
+        weight: 25,
+        children: [{ type: "tab", id: "tDetails", name: "Details", component: "details" }],
+      },
     ],
   },
 };
@@ -45,10 +53,16 @@ const debugLog = (s: string) => {
   if (isDebugging) console.log(s);
 };
 
-type LayoutProps = { left: React.ReactNode; center: React.ReactNode; appOptions: React.ReactNode; viewVersion: number };
+type LayoutProps = {
+  left: React.ReactNode;
+  center: React.ReactNode;
+  details: React.ReactNode;
+  appOptions: React.ReactNode;
+  viewVersion: number;
+};
 
 export const Layout: React.FunctionComponent<LayoutProps> = (props: LayoutProps) => {
-  const { left, center, appOptions, viewVersion } = props;
+  const { left, center, details, appOptions, viewVersion } = props;
 
   const layoutContainerRef = React.useRef<HTMLDivElement>(null);
 
@@ -103,6 +117,15 @@ export const Layout: React.FunctionComponent<LayoutProps> = (props: LayoutProps)
       const calculatedWeight = (neededWidth / totalWidth) * 100;
       debugLog(`calculatedWeight ${calculatedWeight}`);
 
+      // The width the explorer does not need is the graph's and the details pane's, and the snap gives it to them
+      // in their current proportions, so it does not shift one against the other on each cycle
+      const graphTabset = model.getNodeById("tsGraph");
+      const detailsTabset = model.getNodeById("tsDetails");
+      const graphWeight = graphTabset instanceof Flex.TabSetNode ? graphTabset.getWeight() : 1;
+      const detailsWeight = detailsTabset instanceof Flex.TabSetNode ? detailsTabset.getWeight() : 1;
+      const graphShare = graphWeight / (graphWeight + detailsWeight);
+      const restWeight = 100 - calculatedWeight;
+
       // Snap the panel, then clear boundaries so manual resizing works
       model.doAction(
         Flex.Actions.updateNodeAttributes("tsExplorer", {
@@ -113,7 +136,14 @@ export const Layout: React.FunctionComponent<LayoutProps> = (props: LayoutProps)
       );
       model.doAction(
         Flex.Actions.updateNodeAttributes("tsGraph", {
-          weight: 100 - calculatedWeight,
+          weight: restWeight * graphShare,
+          minWidth: undefined,
+          maxWidth: undefined,
+        })
+      );
+      model.doAction(
+        Flex.Actions.updateNodeAttributes("tsDetails", {
+          weight: restWeight * (1 - graphShare),
           minWidth: undefined,
           maxWidth: undefined,
         })
@@ -131,6 +161,8 @@ export const Layout: React.FunctionComponent<LayoutProps> = (props: LayoutProps)
         return appOptions;
       case "graph":
         return center;
+      case "details":
+        return details;
     }
     return undefined;
   };

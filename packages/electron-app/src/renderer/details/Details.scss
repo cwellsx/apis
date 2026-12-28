@@ -1,0 +1,28 @@
+// the details pane fills its tab; the labels stay pinned to the top, and the code takes the rest of the height and
+// is the part which scrolls, since a decompiled method is the size this pane was added for
+#details {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px;
+}
+
+#details .labels {
+  // each label is the row LabelRow draws, with its node type's icon; they stack with a little air, since a persistent
+  // pane is not as dense as a popup which follows the mouse
+  flex: none;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  row-gap: 0.25em;
+}
+
+#details .asText {
+  // the code face comes from `.code` in the document css; this pane also keeps the whitespace of the decompiled
+  // text -- the indentation and the blank lines which the identifier offsets in textIds are counted over
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  margin: 0;
+}

@@ -1,0 +1,29 @@
+/* One label with its node type's icon, wherever it is drawn: a node popup's children and the details pane's rows
+   are the same row, so its grid and the size of its icon live here with the element which draws them. */
+
+/* the icon's track wraps the icon, and the name takes the rest of the row and can give way: a long name is
+   shortened rather than widening the row, which the popup-box maximum width asks of its labels */
+.label-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.35em;
+  align-items: baseline;
+}
+
+/* a name too long for the row loses its tail, as the qualified name which distinguishes a method does: the start is
+   what it is known by */
+.label-row-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Every icon in a label row, sized relative to the text and seated in its em box, as a popup seats every icon of
+   its own in Popup.css -- this is the one place a label row's icon size is written. An ImageLibrary component has
+   no size of its own, so it needs one from here. */
+.label-row svg {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: text-bottom;
+}

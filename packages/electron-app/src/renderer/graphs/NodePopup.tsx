@@ -1,5 +1,6 @@
 import { Label, NodeCallRow, NodeInfo, nodeIdToText } from "backend-ui";
 import * as React from "react";
+import { LabelRow } from "../elements";
 import { toNodeIcon } from "../nodeIcon";
 import { arrowLeft, arrowRight } from "./arrows";
 import "./NodePopup.css";
@@ -16,14 +17,8 @@ const moreRows = (count: number): number => Math.max(0, count - rowCap);
 // which has no children to count
 const toCount = (info: NodeInfo): number => (info.children.length > 0 ? info.children.length : info.calls.length);
 
-// one child: its type's icon, then its name. The name is a box of its own so that a long one can be ellipsized, and the
-// icon is in a box of its own so that it is inline content, which is what gives it a text baseline to be aligned by
-const childRow = (child: Label): React.ReactNode => (
-  <div className="node-popup-child" key={nodeIdToText(child.nodeId)}>
-    <span className="node-popup-icon">{toNodeIcon(child.type)}</span>
-    <div className="node-popup-label">{child.label}</div>
-  </div>
-);
+// one child: its type's icon, then its name -- the row LabelRow draws for a label wherever it is shown
+const childRow = (child: Label): React.ReactNode => <LabelRow key={nodeIdToText(child.nodeId)} label={child} />;
 
 // One call: the arrow which says which way it points, the remote end's name, then its icon, which is last as an edge
 // popup's destination icon is. A call in both directions is two rows, and the arrow is on every row because it is the

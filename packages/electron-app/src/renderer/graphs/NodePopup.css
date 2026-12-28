@@ -32,14 +32,6 @@
   padding-right: 0.75em;
 }
 
-/* one child: its icon, then its name */
-.node-popup-child {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.35em;
-  align-items: baseline;
-}
-
 /* one call: the arrow, the remote end's name, then its icon */
 .node-popup-call {
   display: grid;

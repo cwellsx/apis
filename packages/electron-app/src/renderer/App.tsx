@@ -1,14 +1,3 @@
-// import type {
-//   AppOptions,
-//   OnAppOptions,
-//   OnDetailEvent,
-//   OnFilterEvent,
-//   OnGraphEvent,
-//   PreloadApis,
-//   View,
-//   ViewDetails,
-//   ViewGreeting,
-// } from "backend-ui";
 import {
   AnyOptions,
   AppOptions,
@@ -20,14 +9,12 @@ import {
   dotnetOptionsSection,
   isDotnetOptions,
 } from "backend-config";
-import { AnyEvent, AnyView, Image, Node, TextView as TextViewData } from "backend-ui";
+import { AnyEvent, AnyView, DetailsView, Image, Node, TextView as TextViewData } from "backend-ui";
 import * as React from "react";
 import { PRELOAD_API_KEY, PreloadApis, RendererApi } from "../shared";
 import { beep } from "./components";
 import { ConfigurationView } from "./configuration";
-// import { AssemblyDetails } from "./details/AssemblyDetails";
-// import { CustomDetails } from "./details/CustomDetails";
-// import { MethodDetails } from "./details/MethodDetails";
+import { Details } from "./details";
 import { Message } from "./elements";
 import { Graph } from "./graphs";
 import { Layout } from "./Layout";
@@ -59,7 +46,8 @@ const App: React.FunctionComponent = () => {
   const [image, setImage] = React.useState<Image | string>("");
   const [textView, setTextView] = React.useState<TextViewData | undefined>(undefined);
 
-  //  const [details, setDetails] = React.useState<ViewDetails | undefined>(undefined);
+  // the details of the leaf the graph was asked about: they arrive as their own view, while the graph stays as it is
+  const [details, setDetails] = React.useState<DetailsView | undefined>(undefined);
   const [appOptions, setAppOptions] = React.useState(defaultAppOptions);
 
   // the options of the view which is selected, which the backend sends: which kind they are is what the panel asks
@@ -91,7 +79,6 @@ const App: React.FunctionComponent = () => {
   const onOptions = (value: AnyOptions): void => on({ type: "options", payload: value });
   const onGraphEvent: OnGraphEvent = (graphEvent) => on({ type: "graph", payload: graphEvent });
   const onFilterEvent: OnFilterEvent = (filterEvent) => on({ type: "filter", payload: filterEvent });
-  // const onDetailEvent: OnDetailEvent = (nodeId) => on(nodeId, mainApi.onDetailEvent);
 
   const zoomPercent = appOptions.zoomPercent;
   const setZoomPercent = (zoomPercent: number): void => onAppOptions({ ...appOptions, zoomPercent });
@@ -133,6 +120,9 @@ const App: React.FunctionComponent = () => {
             return;
           case "text":
             setTextView(view.payload);
+            return;
+          case "details":
+            setDetails(view.payload);
             return;
         }
       });
@@ -217,9 +207,10 @@ const App: React.FunctionComponent = () => {
       />
     );
 
-  // TODO could add right as well in future i.e. a Details pane -- to show source code etc.
+  // the details of the leaf the graph was asked about, in the layout's right-hand column: nothing until one is asked for
+  const right = details === undefined ? undefined : <Details view={details} />;
 
-  return <Layout left={left} center={center} appOptions={chooseAppOptions} viewVersion={viewVersion} />;
+  return <Layout left={left} center={center} details={right} appOptions={chooseAppOptions} viewVersion={viewVersion} />;
 };
 
 export const createApp = () => <App />;

@@ -356,7 +356,7 @@ test("shows a node's children and its calls, each call with the direction it poi
   expect(header.querySelector(".node-popup-count")?.textContent).toBe("1");
 
   const children = popup.querySelector(".node-popup-children") as HTMLDivElement;
-  expect(children.querySelectorAll(".node-popup-child")).toHaveLength(1);
+  expect(children.querySelectorAll(".label-row")).toHaveLength(1);
   const child = children.firstElementChild as HTMLDivElement;
   expect(child.querySelector("svg")?.getAttribute("aria-label")).toBe("Method");
   expect(within(child).getByText("ReadFile")).toBeTruthy();
@@ -454,6 +454,6 @@ test("shows at most 20 rows of a column, then how many it left out", () => {
 
   fireEvent.mouseMove(bigNode.firstElementChild as Element, { clientX: 30, clientY: 40 });
 
-  expect(popup.querySelectorAll(".node-popup-child")).toHaveLength(20);
+  expect(popup.querySelectorAll(".label-row")).toHaveLength(20);
   expect(popup.querySelector(".node-popup-more")?.textContent).toBe("+ 5 more of 25");
 });

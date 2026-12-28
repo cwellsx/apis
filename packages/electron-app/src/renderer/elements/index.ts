@@ -2,5 +2,6 @@
 // this contains only simple elements, which render some TS type as TSX elements
 // where the definition of "simple" includes, "no event-handlers"
 
+export { LabelRow } from "./LabelRow";
 export { Message } from "./Message";
 export { MethodTitle } from "./MethodTitle";

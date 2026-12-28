@@ -40,7 +40,7 @@ it describes leaves the graph -- which is what a state change that hides it does
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Click a **node which can be open or closed**           | Toggle it: a closed node opens, an open node closes. One round trip, then the graph is re-rendered.                 | built                                                                      |
 | Click an **open node's cluster** -- its border or label | The same as clicking the node, because an open node is emitted as a cluster rather than as a node.                  | built                                                                      |
-| Click a **leaf which has details**                     | The backend answers with a new `details` view instead of re-rendering the graph; the renderer does not show it yet. | partial                                                                    |
+| Click a **leaf which has details**                     | The backend answers with a new `details` view instead of re-rendering the graph; the renderer shows it on the right.| built                                                                      |
 | Click an **assembly reference**                        | Nothing: the assembly's details are not shown, and the leaf is not clickable.                                       | built                                                                      |
 | Click an **edge**                                      | Show the edge's details. Not implemented, likewise.                                                                 | planned                                                                    |
 | Click the **background**                               | Nothing.                                                                                                            | built                                                                      |
@@ -61,8 +61,8 @@ in. Instead, hovering colours an element to say what a click would do.
 | an edge                            | red    | clicking it does nothing yet           |
 
 Every node and edge is coloured on hover, so the graph says what a click would do before it is made. Green
-means the click acts on the node itself; blue marks a method leaf, whose click is sent to the backend even
-though its details are not implemented yet; and red means the click does nothing, which is what an edge --
+means the click acts on the node itself; blue marks a method leaf, whose click is answered with the leaf's
+details; and red means the click does nothing, which is what an edge --
 and an assembly reference -- gets.
 
 The colours are in the style `insertSvgMap` injects into the SVG, which strokes a hovered node that can be
