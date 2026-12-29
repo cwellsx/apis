@@ -19,10 +19,32 @@
 
 #details .asText {
   // the code face comes from `.code` in the document css; this pane also keeps the whitespace of the decompiled
-  // text -- the indentation and the blank lines which the identifier offsets in textIds are counted over
+  // text -- the indentation and the blank lines which the identifier offsets in textIds are counted over -- and
+  // draws a tab as two spaces, which is how the decompiler's indentation reads rather than the browser's eight
   flex: 1;
   min-height: 0;
   overflow: auto;
   white-space: pre-wrap;
+  tab-size: 2;
   margin: 0;
+}
+
+// an identifier the backend marked: the node it names is carried as data, for the click which will come; for now
+// the kind is what shows -- a method orange and a type blue. The type is the single letter NodeType stores, which
+// a textId carries only when the entity it names is a node the view could show.
+#details .asText .textId[data-type="m"] {
+  color: darkorange;
+}
+
+#details .asText .textId[data-type="t"] {
+  color: steelblue;
+}
+
+#details .measure {
+  // the probe which measures a character of the code face: it is not for the eye, and it must not move the
+  // layout -- visibility, not display, so it still has a width to measure
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
 }

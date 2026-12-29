@@ -43,3 +43,21 @@ test("shows the decompiled text as code, keeping its whitespace", () => {
   expect(code.className).toContain("code");
   expect(code.textContent).toBe(view.asText);
 });
+
+// a textId marks one identifier: the pane draws it as a span of its own which carries the node it names, so a
+// click can report it later, and the kind which colours it
+test("draws each marked identifier as its own span, carrying the node it names", () => {
+  const marked: DetailsView = {
+    ...view,
+    asText: "a SelfTest.Run();\n",
+    textIds: [
+      { start: 2, end: 10, nodeId: textToNodeId("0|2"), type: NodeType.Type },
+      { start: 11, end: 14, nodeId: textToNodeId("0|11"), type: NodeType.Method },
+    ],
+  };
+  const { container } = render(<Details view={marked} />);
+  const spans = [...container.querySelectorAll(".asText .textId")];
+  expect(spans.map((span) => span.textContent)).toEqual(["SelfTest", "Run"]);
+  expect(spans.map((span) => span.getAttribute("data-node-id"))).toEqual(["0|2", "0|11"]);
+  expect(spans.map((span) => span.getAttribute("data-type"))).toEqual(["t", "m"]);
+});
