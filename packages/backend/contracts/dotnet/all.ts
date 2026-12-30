@@ -36,11 +36,20 @@ type AssemblyInfo = {
   typeInfos: TypeInfo[];
   typeSpecs: TokenMap<TypeSpecData>;
   methodSpecs: TokenMap<MethodSpecData>;
+  // the method the runtime starts the assembly in -- the user-created Main, or absent for a library. A token of
+  // this assembly (see assemblyMethods); when Main is async it is the method the CorHeader wrapper calls
+  entryPoint?: number;
 };
 
 export type IdentifierRange = { start: number; end: number; id: number | BrandedId };
 
-export type MethodInfo = { asText: string; identifiers?: IdentifierRange[]; called?: MethodId[]; argued?: MethodId[]; locals?: TypeId[] };
+export type MethodInfo = {
+  asText: string;
+  identifiers?: IdentifierRange[];
+  called?: MethodId[];
+  argued?: MethodId[];
+  locals?: TypeId[];
+};
 
 export type All = {
   assemblies: AssemblyMap<AssemblyInfo>;

@@ -1,5 +1,7 @@
 # To Do
 
+- Compiler-defined methods
+
 ## Better popups and progressive reveal
 
 New features

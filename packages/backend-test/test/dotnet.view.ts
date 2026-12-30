@@ -308,6 +308,10 @@ describe("testViewStates", function () {
         const main = tables.methodNames.selectOne({ assemblyId: core.id, typeId: program.id, name: "Main" });
         assert(!!main);
 
+        // Tier 0 of entry points: the assembly names the method the runtime starts in, which is a fact of the
+        // model rather than a guess -- Core.exe's Main here, and null for a library
+        assert(core.entryPointId === main.id);
+
         const nodeId = textToNodeId(anyIdToText({ assemblyId: core.id, id: main.id }));
         const details = getMethodDetails(tables, nodeId);
 

@@ -1,8 +1,10 @@
 ﻿using Core.CecilToLifted;
 using Core.CecilToOutput;
 using Core.FullNames;
+using Core.Id.Methods;
 using Core.Output;
 using Core.Output.Ids;
+using Mono.Cecil;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -77,11 +79,29 @@ namespace Core.Application
                         .Select(typeDefinition => toTypeInfo.Transform(typeDefinition))
                         .ToArray();
 
+                    // The method the runtime starts the assembly in -- the user's Main, or none for a library. When
+                    // Main is async the CorHeader token names the compiler's blocking wrapper `<Main>`, and the
+                    // user's method is the one the wrapper calls -- the async `Main` in the same type, which is what
+                    // the model contains and decompiles.
+                    var entryPoint = assemblyData.AssemblyDefinition.MainModule.EntryPoint;
+                    if (entryPoint != null && entryPoint.Name == "<Main>")
+                    {
+                        entryPoint = entryPoint.Body.Instructions
+                            .Select(instruction => (instruction.Operand as MethodReference)?.Resolve())
+                            .FirstOrDefault(methodDefinition => methodDefinition != null && methodDefinition.DeclaringType == entryPoint.DeclaringType)
+                            ?? entryPoint.DeclaringType.Methods.FirstOrDefault(method => method.Name == "Main")
+                            ?? entryPoint;
+                    }
+                    var entryPointId = entryPoint == null
+                        ? null
+                        : new LocalMethodId(entryPoint.FullName, new LocalMethod(entryPoint.MetadataToken.ToInt32()));
+
                     var assemblyInfo = new AssemblyInfo(
                         ReferencedAssemblies: assemblyData.AssemblyReferences.Select(assemblyReference => assemblyReference.Name).ToArray(),
                         TypeInfos: typeInfos,
                         tokenMaps.TypeSpecs,
-                        tokenMaps.MethodSpecs
+                        tokenMaps.MethodSpecs,
+                        entryPointId
                         );
 
                     assemblies.Add(assemblyName, assemblyInfo);

@@ -11,7 +11,7 @@ import { textToViewId, viewIdToText } from "./idView";
 import { MembersJson } from "./schemaMemberJson";
 import { ViewType } from "./viewType";
 
-const schemaVersion = 2;
+const schemaVersion = 3;
 
 // config
 
@@ -44,7 +44,13 @@ export type NodeStateRow = IdAny.AnyId & { viewId: Id.ViewId; isTrue: SqlCommon.
 
 // .NET types
 
-export type Assembly = { id: Id.AssemblyId; name: string; isMicrosoft: SqlCommon.Boolean };
+export type Assembly = {
+  id: Id.AssemblyId;
+  name: string;
+  isMicrosoft: SqlCommon.Boolean;
+  // the method the runtime starts the assembly in -- its user-created Main, or null for a library
+  entryPointId: Id.MethodDefId | null;
+};
 export type Namespace = {
   id: Id.NamespaceId;
   assemblyId: Id.AssemblyId;
@@ -212,7 +218,7 @@ const zeroNodeState: NodeStateRow = {
 };
 
 const row: DotnetTableRowMap = {
-  assemblies: { id: zero.assemblyId, name: "foo", isMicrosoft: 0 as SqlCommon.Boolean },
+  assemblies: { id: zero.assemblyId, name: "foo", isMicrosoft: 0 as SqlCommon.Boolean, entryPointId: zero.methodDefId },
   namespaces: {
     id: zero.namespaceId,
     assemblyId: zero.assemblyId,
@@ -312,7 +318,7 @@ const newTables = (db: SqlDatabase): Tables => {
   const isHidden = db.newSqlTable("isHidden", ["viewId", "assemblyId", "id"], row.isHidden);
   const isExpanded = db.newSqlTable("isExpanded", ["viewId", "assemblyId", "id"], row.isExpanded);
 
-  const assemblies = db.newSqlTable("assemblies", "id", row.assemblies);
+  const assemblies = db.newSqlTable("assemblies", "id", row.assemblies, { nullable: ["entryPointId"] });
   const namespaces = db.newSqlTable("namespaces", ["assemblyId", "id"], row.namespaces, {
     nullable: ["declaringNamespaceId"],
   });

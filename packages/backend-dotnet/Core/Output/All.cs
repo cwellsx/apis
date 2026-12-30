@@ -85,7 +85,16 @@ namespace Core.Output
         internal TokenMap(IEnumerable<KeyValuePair<int, T>> rhs) : base(rhs) { }
     }
 
-    public record AssemblyInfo(string[] ReferencedAssemblies, TypeInfo[] TypeInfos, TokenMap<TypeSpecData> TypeSpecs, TokenMap<MethodSpecData> MethodSpecs);
+    public record AssemblyInfo(
+        string[] ReferencedAssemblies,
+        TypeInfo[] TypeInfos,
+        TokenMap<TypeSpecData> TypeSpecs,
+        TokenMap<MethodSpecData> MethodSpecs,
+        // the method the runtime starts the assembly in -- the user's Main, or null for a library. A token of this
+        // assembly, so a local id. When Main is async the CorHeader token names the compiler's blocking wrapper,
+        // which the model does not contain, so this is the method the wrapper calls instead
+        LocalMethodId? EntryPoint = null
+     );
 
     public record All(
         AssemblyMap<AssemblyInfo> Assemblies,

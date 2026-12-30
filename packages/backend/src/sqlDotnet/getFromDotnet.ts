@@ -14,8 +14,22 @@ type MapAssemblyIds = Map<string, Id.AssemblyId>;
 
 export const getAssemblies = (all: Dotnet.All): Schema.Assembly[] =>
   Object.keys(all.assemblies)
-    .map((value) => ({ name: value, isMicrosoft: 0 as SqlCommon.Boolean }))
-    .concat(Object.keys(all.microsoftAssemblies).map((value) => ({ name: value, isMicrosoft: 1 as SqlCommon.Boolean })))
+    .map((value) => ({
+      name: value,
+      isMicrosoft: 0 as SqlCommon.Boolean,
+      // the entry point is a token of the assembly it starts, so it is read straight into that assembly's method ids
+      entryPointId:
+        all.assemblies[value].entryPoint === undefined
+          ? null
+          : IdCast.castMethodDefId(all.assemblies[value].entryPoint),
+    }))
+    .concat(
+      Object.keys(all.microsoftAssemblies).map((value) => ({
+        name: value,
+        isMicrosoft: 1 as SqlCommon.Boolean,
+        entryPointId: null,
+      }))
+    )
     .map((value, index) => ({ id: IdCast.makeAssemblyId(index + 1), ...value }));
 
 export const getReferences = (all: Dotnet.All, assemblyIds: MapAssemblyIds): Schema.Reference[] =>
