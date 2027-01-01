@@ -54,3 +54,6 @@ export type DbCalls = DbEdges<Id.MethodDefId>;
 export type DbArg = DbEdge<Id.TypeDefId>;
 export type DbIntraArg = DbIntraEdge<Id.TypeDefId>;
 export type DbArgs = DbEdges<Id.TypeDefId>;
+
+export type DbCaller = { intra?: Id.MethodDefId[]; inter?: [Id.AssemblyId, Id.MethodDefId][] };
+export type DbCallers = Map<Id.AssemblyId, Map<Id.MethodDefId, DbCaller>>;
